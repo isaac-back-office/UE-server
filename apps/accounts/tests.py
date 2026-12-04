@@ -693,6 +693,7 @@ class AddressDefaultTests(APITestCase):
         self.assertFalse(Address.objects.get(id=work).is_default)
 
 
+@override_settings(DEFAULT_FROM_EMAIL="no-reply@urban-elite.example")
 class PasswordResetTests(APITestCase):
     """Exercises the requested-then-confirmed password reset flow."""
 
@@ -727,6 +728,18 @@ class PasswordResetTests(APITestCase):
         response = self.client.post(
             PASSWORD_RESET_URL, {"email": "nobody@example.com"}, format="json"
         )
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
+        self.assertEqual(len(mail.outbox), 0)
+
+    @override_settings(
+        DEFAULT_FROM_EMAIL="REPLACE_ME_DEFAULT_FROM_EMAIL",
+        RESET_LINK_BASE="https://REPLACE_ME_STAFF_DOMAIN/reset-password/confirm",
+    )
+    def test_request_does_not_send_when_public_email_config_is_a_placeholder(self):
+        response = self.client.post(
+            PASSWORD_RESET_URL, {"email": "staff@example.com"}, format="json"
+        )
+
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
         self.assertEqual(len(mail.outbox), 0)
 

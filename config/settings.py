@@ -24,6 +24,7 @@ from config.brand import (
     API_DESCRIPTION,
     API_TITLE,
     DEFAULT_FROM_EMAIL_DEFAULT,
+    ORDER_FROM_EMAIL_DEFAULT,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -494,7 +495,7 @@ RESET_LINK_BASE = config(
 WHATSAPP_BUSINESS_NUMBER = config("WHATSAPP_BUSINESS_NUMBER", default="")
 ORDER_INTAKE_EMAIL = config("ORDER_INTAKE_EMAIL", default="")
 RESEND_API_KEY = config("RESEND_API_KEY", default="")
-ORDER_FROM_EMAIL = config("ORDER_FROM_EMAIL", default="")
+ORDER_FROM_EMAIL = config("ORDER_FROM_EMAIL", default=ORDER_FROM_EMAIL_DEFAULT)
 
 
 STORAGES = {

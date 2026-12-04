@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
@@ -12,6 +13,16 @@ from apps.catalog.models import (
     ProductImage,
     RelatedProduct,
 )
+
+TRUST_BADGE_KEYS = ("delivery", "trial", "support")
+
+
+@extend_schema_field(
+    serializers.ListField(child=serializers.ChoiceField(choices=TRUST_BADGE_KEYS))
+)
+class HiddenTrustBadgesField(serializers.JSONField):
+    """Keep JSONField runtime behavior while documenting its validated list shape."""
+
 
 # Category serializers.
 
@@ -54,6 +65,10 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
 
     children = CategoryListSerializer(many=True, read_only=True)
     product_count = serializers.SerializerMethodField()
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden for products in this category.",
+    )
 
     class Meta:
         model = Category
@@ -95,6 +110,10 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
     ``name``.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        required=False,
+        help_text="Trust badges hidden for products in this category.",
+    )
     slug = serializers.SlugField(
         required=False,
         allow_blank=True,
@@ -136,7 +155,7 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
         Raises:
             serializers.ValidationError: when an unknown badge key is sent.
         """
-        allowed = {"delivery", "trial", "support"}
+        allowed = set(TRUST_BADGE_KEYS)
         if not isinstance(value, list) or any(
             not isinstance(item, str) or item not in allowed for item in value
         ):
@@ -709,6 +728,11 @@ class ProductDetailCategorySerializer(serializers.ModelSerializer):
     it and computing it would fire a count query per nested object.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden for products in this category.",
+    )
+
     class Meta:
         model = Category
         fields = [
@@ -834,6 +858,10 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     )
     effective_pricing = serializers.SerializerMethodField()
     json_ld = serializers.SerializerMethodField()
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden on this product's detail page.",
+    )
 
     class Meta:
         model = Product
@@ -1024,6 +1052,10 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     ``name``.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        required=False,
+        help_text="Trust badges hidden on this product's detail page.",
+    )
     slug = serializers.SlugField(
         required=False,
         allow_blank=True,
@@ -1137,7 +1169,7 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         Raises:
             serializers.ValidationError: when an unknown badge key is sent.
         """
-        allowed = {"delivery", "trial", "support"}
+        allowed = set(TRUST_BADGE_KEYS)
         if not isinstance(value, list) or any(
             not isinstance(item, str) or item not in allowed for item in value
         ):

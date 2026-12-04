@@ -362,7 +362,7 @@ def _deliver_order_intake_email(
         return log
 
     sender = (getattr(settings, "ORDER_FROM_EMAIL", "") or "").strip()
-    if not sender:
+    if not sender or "REPLACE_ME_" in sender:
         logger.error(
             "Order-intake email skipped for %s: %s",
             inquiry.reference if inquiry is not None else "test send",
