@@ -86,7 +86,7 @@ def record_inquiry(
         delivery_location (str): optional delivery area or landmark.
         order_notes (str): optional order instructions.
         idempotency_key (str): optional client-generated tap key.
-        reference_code (str): optional client-generated ``VF-XXXX`` candidate.
+        reference_code (str): optional client-generated ``UE-XXXX`` candidate.
         page_url (str): optional storefront page URL where the tap occurred.
 
     Returns:
@@ -183,7 +183,7 @@ def transition_inquiry(inquiry, to_status):
 
 
 def find_inquiry_by_reference(reference_input):
-    """Locate an inquiry by short reference code (``VF-XXXX``) or legacy pk.
+    """Locate an inquiry by short reference code (``UE-XXXX``) or legacy pk.
 
     Args:
         reference_input (str): staff-entered or scanned reference.
@@ -208,7 +208,7 @@ def mark_inquiry_message_received(reference_input):
     Idempotent when the inquiry is already in ``message_received`` status.
 
     Args:
-        reference_input (str): short code (``VF-XXXX``) or legacy reference.
+        reference_input (str): short code (``UE-XXXX``) or legacy reference.
 
     Returns:
         Inquiry: the updated inquiry.

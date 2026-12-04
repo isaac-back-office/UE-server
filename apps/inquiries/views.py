@@ -190,7 +190,7 @@ class InquiryRecoveryContactView(APIView):
         Args:
             request: the PATCH request with ``customer_name``/``customer_phone``
                 and ``recovery_token`` (or ``X-Recovery-Token`` header).
-            reference (str): the inquiry reference code (e.g. ``VF-4K8P``).
+            reference (str): the inquiry reference code (e.g. ``UE-4K8P``).
 
         Returns:
             Response: ``200 OK`` with the updated inquiry.

@@ -731,7 +731,7 @@ class PasswordResetTests(APITestCase):
         self.assertEqual(len(mail.outbox), 0)
 
     @override_settings(
-        RESET_LINK_BASE="https://staff.vifaar.co.ke/reset-password/confirm"
+        RESET_LINK_BASE="https://staff.urban-elite.example/reset-password/confirm"
     )
     def test_request_builds_confirm_page_query_link(self):
         """The emailed link targets the confirm page with uid/token in the query."""
@@ -748,7 +748,7 @@ class PasswordResetTests(APITestCase):
         )
         parts = urlsplit(url)
         self.assertEqual(parts.scheme, "https")
-        self.assertEqual(parts.netloc, "staff.vifaar.co.ke")
+        self.assertEqual(parts.netloc, "staff.urban-elite.example")
         self.assertEqual(parts.path, "/reset-password/confirm")
 
         query = parse_qs(parts.query)
@@ -762,18 +762,18 @@ class PasswordResetTests(APITestCase):
     def test_build_password_reset_url_encodes_reserved_characters(self):
         """uid and token are URL-encoded rather than pasted into the path."""
         url = build_password_reset_url(
-            "https://staff.vifaar.co.ke/reset-password/confirm?source=email",
+            "https://staff.urban-elite.example/reset-password/confirm?source=email",
             "abc==",
             "token with space",
         )
         self.assertEqual(
             url,
-            "https://staff.vifaar.co.ke/reset-password/confirm"
+            "https://staff.urban-elite.example/reset-password/confirm"
             "?source=email&uid=abc%3D%3D&token=token+with+space",
         )
 
     @override_settings(
-        RESET_LINK_BASE="https://staff.vifaar.co.ke/reset-password/confirm"
+        RESET_LINK_BASE="https://staff.urban-elite.example/reset-password/confirm"
     )
     def test_request_sends_multipart_email(self):
         """The message carries a plain-text body plus an HTML alternative."""

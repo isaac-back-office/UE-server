@@ -46,7 +46,7 @@ class SiteConfigEndpointTests(APITestCase):
         response = self.client.get(SITE_CONFIG_URL)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, dict)
-        self.assertEqual(response.data["site_name"], "My Store")
+        self.assertEqual(response.data["site_name"], "Urban Elite Appliances")
         self.assertEqual(str(response.data["standard_vat_rate"]), "16.00")
         self.assertEqual(SiteConfig.objects.count(), 1)
 
@@ -146,7 +146,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "Quality appliances.",
                 "contact_email": "hello@example.com",
                 "support_phone": "+254700000000",
@@ -167,24 +167,30 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.patch(
             SITE_CONFIG_URL,
             {
-                "facebook_url": "https://facebook.com/vifaar",
-                "instagram_url": "https://instagram.com/vifaar",
-                "tiktok_url": "https://tiktok.com/@vifaar",
+                "facebook_url": "https://facebook.com/urban-elite-appliances",
+                "instagram_url": "https://instagram.com/urban-elite-appliances",
+                "tiktok_url": "https://tiktok.com/@urban-elite-appliances",
             },
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         config = SiteConfig.objects.get()
-        self.assertEqual(config.facebook_url, "https://facebook.com/vifaar")
-        self.assertEqual(config.instagram_url, "https://instagram.com/vifaar")
-        self.assertEqual(config.tiktok_url, "https://tiktok.com/@vifaar")
+        self.assertEqual(
+            config.facebook_url, "https://facebook.com/urban-elite-appliances"
+        )
+        self.assertEqual(
+            config.instagram_url, "https://instagram.com/urban-elite-appliances"
+        )
+        self.assertEqual(
+            config.tiktok_url, "https://tiktok.com/@urban-elite-appliances"
+        )
 
     def test_update_rejects_a_bare_social_handle(self):
         """A social URL without a scheme yields HTTP 400."""
         self.client.force_authenticate(user=self.staff)
         response = self.client.patch(
             SITE_CONFIG_URL,
-            {"facebook_url": "facebook.com/vifaar"},
+            {"facebook_url": "facebook.com/urban-elite-appliances"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -356,7 +362,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "",
                 "contact_email": "",
                 "support_phone": "",
@@ -378,7 +384,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "",
                 "contact_email": "not-an-email",
                 "support_phone": "",

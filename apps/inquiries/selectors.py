@@ -26,7 +26,7 @@ def list_inquiries(
         email_status (str | None): optional email delivery filter. ``problem``
             selects email rows that are pending or failed.
         search (str | None): optional free text matching a reference code
-            (``VF-4K8P``, ``INQ-000123``, or a bare number) or contact substring.
+            (``UE-4K8P``, ``INQ-000123``, or a bare number) or contact substring.
         no_message_after_1h (bool): when True, select WhatsApp clicks older
             than 1 hour that are still in ``clicked`` status.
         has_phone (bool): when True, select rows with a non-empty phone number.

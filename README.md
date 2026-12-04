@@ -1,7 +1,7 @@
-# E-Commerce Platform (e-store)
+# Urban Elite Appliances Backend (`UE-server`)
 
-Single-tenant, API-first, modular e-commerce backend for a Kenyan home
-appliance business.
+Single-tenant, API-first, modular e-commerce backend for Urban Elite Appliances
+(Kenyan home-appliance business).
 
 ## Stack
 
@@ -104,7 +104,7 @@ need no external services.
    are at `/api/swagger/`, but require a staff login outside development.
 
 The frontend only needs the web service URL as its API base URL
-(e.g. `https://e-store-api.onrender.com`).
+(e.g. `https://urban-elite-api.onrender.com`).
 
 ### Trusted storefront server reads
 

@@ -3,7 +3,7 @@
 # web service URL (https://<name>.onrender.com).
 services:
   - type: web
-    name: e-store-api
+    name: urban-elite-api
     runtime: python
     plan: free
     buildCommand: "./scripts/render-build.sh"
@@ -21,7 +21,7 @@ services:
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: e-store-redis
+          name: urban-elite-redis
           property: connectionString
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
@@ -36,7 +36,7 @@ services:
       - key: RESEND_API_KEY
         sync: false # resend.com/api-keys (starts with re_); empty disables intake email sending
       - key: ORDER_FROM_EMAIL
-        sync: false # must be on the verified Resend domain, e.g. orders@vifaar.co.ke
+        sync: false # must be on the verified Resend domain, e.g. REPLACE_ME_ORDER_FROM_EMAIL
       - key: ORDER_INTAKE_EMAIL
         sync: false # shop mailbox receiving customer orders (mirrors SiteConfig.order_intake_email)
       - key: CLOUDINARY_CLOUD_NAME
@@ -46,10 +46,10 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
       - key: CLOUDINARY_FOLDER
-        sync: false # optional upload prefix, e.g. e-store
+        sync: false # optional upload prefix, e.g. urban-elite
 
   - type: worker
-    name: e-store-worker
+    name: urban-elite-worker
     runtime: python
     plan: free
     buildCommand: "pip install -r requirements.txt"
@@ -66,7 +66,7 @@ services:
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: e-store-redis
+          name: urban-elite-redis
           property: connectionString
       - key: RESEND_API_KEY
         sync: false # same value as the web service (worker sends the intake email via Celery)
@@ -84,7 +84,7 @@ services:
         sync: false
 
   - type: worker
-    name: e-store-beat
+    name: urban-elite-beat
     runtime: python
     plan: free
     buildCommand: "pip install -r requirements.txt"
@@ -101,7 +101,7 @@ services:
       - key: REDIS_URL
         fromService:
           type: keyvalue
-          name: e-store-redis
+          name: urban-elite-redis
           property: connectionString
       - key: CLOUDINARY_CLOUD_NAME
         sync: false # same values as the web service so cleanup tasks resolve media
@@ -113,7 +113,7 @@ services:
         sync: false
 
   - type: keyvalue
-    name: e-store-redis
+    name: urban-elite-redis
     plan: free
     maxmemoryPolicy: noeviction
     # Render rejects an empty list here, so allow only loopback (unroutable over

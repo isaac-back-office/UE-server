@@ -20,6 +20,12 @@ from corsheaders.defaults import default_headers as _default_cors_headers
 from decouple import Csv, config
 from django.core.exceptions import ImproperlyConfigured
 
+from config.brand import (
+    API_DESCRIPTION,
+    API_TITLE,
+    DEFAULT_FROM_EMAIL_DEFAULT,
+)
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 TESTING = "test" in sys.argv
@@ -338,8 +344,8 @@ CLOUDFLARE_TRUSTED_IP_RANGES = config(
 )
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "E-Store API",
-    "DESCRIPTION": "Kenyan e-commerce platform for home appliances",
+    "TITLE": API_TITLE,
+    "DESCRIPTION": API_DESCRIPTION,
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -476,7 +482,7 @@ EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-reply@estore.local")
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=DEFAULT_FROM_EMAIL_DEFAULT)
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:3000")
 INTERNAL_API_TOKEN = config("INTERNAL_API_TOKEN", default="")
 STOREFRONT_REVALIDATE_URL = config("STOREFRONT_REVALIDATE_URL", default="")

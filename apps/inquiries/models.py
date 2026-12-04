@@ -14,36 +14,40 @@ import secrets
 
 from django.db import models
 
+from config.brand import INQUIRY_REFERENCE_PREFIX
+
 REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
-SHORT_REFERENCE_PATTERN = re.compile(rf"^VF-?([{REFERENCE_ALPHABET}]{{4,8}})$")
+SHORT_REFERENCE_PATTERN = re.compile(
+    rf"^{INQUIRY_REFERENCE_PREFIX}-?([{REFERENCE_ALPHABET}]{{4,8}})$"
+)
 
 
 def generate_reference_code():
-    """Generate a unique short reference code such as ``VF-4821``.
+    """Generate a unique short reference code such as ``UE-4821``.
 
     Uses an unambiguous character set (excluding ``0``, ``O``, ``1``, ``I``,
     ``L``) so staff and customers never misread characters over chat.
 
     Returns:
-        str: a unique ``VF-XXXX`` reference code.
+        str: a unique ``UE-XXXX`` reference code.
     """
     for length in (4, 4, 4, 5, 6):
         suffix = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(length))
-        code = f"VF-{suffix}"
+        code = f"{INQUIRY_REFERENCE_PREFIX}-{suffix}"
         if not Inquiry.objects.filter(reference_code=code).exists():
             return code
     suffix = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(8))
-    return f"VF-{suffix}"
+    return f"{INQUIRY_REFERENCE_PREFIX}-{suffix}"
 
 
 def normalize_short_reference(value):
-    """Normalize a staff-entered short reference code to ``VF-XXXX`` form.
+    """Normalize a staff-entered short reference code to ``UE-XXXX`` form.
 
     Args:
-        value: raw input string (for example ``vf 4k8p`` or ``VF-4K8P``).
+        value: raw input string (for example ``ue 4k8p`` or ``UE-4K8P``).
 
     Returns:
-        str | None: normalized ``VF-XXXX`` code, or ``None`` when invalid.
+        str | None: normalized ``UE-XXXX`` code, or ``None`` when invalid.
     """
     if value is None:
         return None
@@ -51,7 +55,7 @@ def normalize_short_reference(value):
     match = SHORT_REFERENCE_PATTERN.match(compact)
     if not match:
         return None
-    return f"VF-{match.group(1)}"
+    return f"{INQUIRY_REFERENCE_PREFIX}-{match.group(1)}"
 
 
 class Inquiry(models.Model):
@@ -65,7 +69,7 @@ class Inquiry(models.Model):
     addressable for staff search and the order-intake email. ``converted_order``
     is set when staff turn the conversation into a real order.
 
-    ``reference_code`` (``VF-4K8P``) is a short, unique code embedded in the
+    ``reference_code`` (``UE-4K8P``) is a short, unique code embedded in the
     pre-filled WhatsApp/email message and page link so staff can match an
     incoming chat to its queue row.
     """
@@ -99,7 +103,7 @@ class Inquiry(models.Model):
         null=True,
         blank=True,
         db_index=True,
-        help_text="Short unique code (e.g. VF-4K8P) embedded in hand-off messages.",
+        help_text="Short unique code (e.g. UE-4K8P) embedded in hand-off messages.",
     )
     idempotency_key = models.CharField(
         max_length=128,
@@ -221,7 +225,7 @@ class Inquiry(models.Model):
         """Return the customer-facing reference code for this row.
 
         Returns:
-            str: ``VF-XXXX`` (or legacy ``INQ-000123`` if unmigrated).
+            str: ``UE-XXXX`` (or legacy ``INQ-000123`` if unmigrated).
         """
         if self.reference_code:
             return self.reference_code
