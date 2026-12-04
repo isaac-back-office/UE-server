@@ -391,7 +391,7 @@ class InquiryReferenceTests(APITestCase):
         )
 
     def test_create_response_carries_reference(self):
-        """The capture response includes the short VF code for the message text."""
+        """The capture response includes the short UE code for the message text."""
         self.client.logout()
         response = self.client.post(
             CREATE_URL,
