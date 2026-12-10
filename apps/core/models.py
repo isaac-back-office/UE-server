@@ -9,7 +9,7 @@ KRA PIN, legal copy, feature toggles) that changes without a deploy.
 from django.db import models
 
 from apps.catalog.validators import validate_image_upload
-from config.brand import DEFAULT_CURRENCY, STORE_NAME
+from config.brand import DEFAULT_CURRENCY, DEFAULT_LOCALE, STORE_NAME
 
 
 def default_site_settings():
@@ -27,6 +27,7 @@ def default_site_settings():
     return {
         "product_type": "appliance",
         "currency": DEFAULT_CURRENCY,
+        "locale": DEFAULT_LOCALE,
         "enable_bundles": True,
         "enable_loyalty": True,
         "enable_social_proof": True,

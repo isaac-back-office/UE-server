@@ -517,7 +517,7 @@ CLOUDINARY_CLOUD_NAME = config("CLOUDINARY_CLOUD_NAME", default="")
 CLOUDINARY_API_KEY = config("CLOUDINARY_API_KEY", default="")
 CLOUDINARY_API_SECRET = config("CLOUDINARY_API_SECRET", default="")
 CLOUDINARY_URL = config("CLOUDINARY_URL", default="")
-CLOUDINARY_FOLDER = config("CLOUDINARY_FOLDER", default="")
+CLOUDINARY_FOLDER = config("CLOUDINARY_FOLDER", default="urban-elite")
 if CLOUDINARY_URL:
     # The Cloudinary SDK reads this variable on its own; exporting it keeps
     # the combined-URL form working without extra configuration code.

@@ -42,6 +42,19 @@ BUSINESS_REGISTRATION_NUMBER = config(
     "BUSINESS_REGISTRATION_NUMBER", default="REPLACE_ME_BUSINESS_REG_NUMBER"
 )
 
+# Delivery-fee settings seeded into SiteConfig. Leave the mode blank to omit
+# delivery pricing markup until the business publishes its fee structure.
+SHIPPING_NAIROBI_MODE = config("SHIPPING_NAIROBI_MODE", default="").strip().lower()
+SHIPPING_NAIROBI_RATE = config("SHIPPING_NAIROBI_RATE", default="").strip()
+SHIPPING_REST_OF_KENYA_MODE = (
+    config("SHIPPING_REST_OF_KENYA_MODE", default="").strip().lower()
+)
+SHIPPING_REST_OF_KENYA_RATE = config("SHIPPING_REST_OF_KENYA_RATE", default="").strip()
+SHIPPING_HANDLING_DAYS_MIN = config("SHIPPING_HANDLING_DAYS_MIN", default="").strip()
+SHIPPING_HANDLING_DAYS_MAX = config("SHIPPING_HANDLING_DAYS_MAX", default="").strip()
+SHIPPING_TRANSIT_DAYS_MIN = config("SHIPPING_TRANSIT_DAYS_MIN", default="").strip()
+SHIPPING_TRANSIT_DAYS_MAX = config("SHIPPING_TRANSIT_DAYS_MAX", default="").strip()
+
 INQUIRY_REFERENCE_PREFIX = "UE"
 COOKIE_CONSENT_KEY = "urban-elite-tracking-consent"
 COOKIE_WISHLIST_KEY = "urban-elite-wishlist"
