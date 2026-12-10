@@ -32,6 +32,7 @@ def default_site_settings():
         "enable_loyalty": True,
         "enable_social_proof": True,
         "enable_reviews": True,
+        "show_energy_efficiency_trust": False,
         "payment_methods": ["mpesa", "cod", "bank_transfer"],
         "default_payment_method": "mpesa",
         "smart_collection_refresh_minutes": 15,

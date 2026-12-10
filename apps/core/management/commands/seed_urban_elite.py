@@ -513,6 +513,7 @@ class Command(BaseCommand):
         settings.setdefault("payment_methods", ["mpesa", "cod", "bank_transfer"])
         settings.setdefault("default_payment_method", "mpesa")
         settings.setdefault("shipping_is_vatable", True)
+        settings.setdefault("show_energy_efficiency_trust", False)
         if _configured(brand.WHATSAPP_BUSINESS_NUMBER):
             settings.setdefault(
                 "whatsapp_number", _configured(brand.WHATSAPP_BUSINESS_NUMBER)

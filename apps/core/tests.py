@@ -415,6 +415,7 @@ class SiteConfigSingletonTests(APITestCase):
         self.assertEqual(settings["default_payment_method"], "mpesa")
         self.assertEqual(settings["payment_methods"], ["mpesa", "cod", "bank_transfer"])
         self.assertIs(settings["shipping_is_vatable"], True)
+        self.assertIs(settings["show_energy_efficiency_trust"], False)
 
     def test_save_forces_pk_one(self):
         """Any save lands on row 1 instead of creating a second record."""
