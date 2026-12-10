@@ -92,7 +92,10 @@ class Command(BaseCommand):
         """
         request = urllib.request.Request(
             FEED_URL,
-            headers={"Accept": "application/json", "User-Agent": "estore-sync/1.0"},
+            headers={
+                "Accept": "application/json",
+                "User-Agent": "urban-elite-sync/1.0",
+            },
         )
         with urllib.request.urlopen(request, timeout=20) as response:
             payload = json.loads(response.read().decode("utf-8"))

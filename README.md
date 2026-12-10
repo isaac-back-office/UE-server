@@ -96,6 +96,19 @@ need no external services.
 | `NOTIFICATIONS_CALLBACK_IPS` / `NOTIFICATIONS_CALLBACK_SECRET` | SMS delivery-report callback trust |
 | `SENTRY_DSN` / `SENTRY_TRACES_SAMPLE_RATE` | Error tracking (empty = disabled) |
 | `CDN_DOMAIN`, `AWS_*` | CDN/object-storage placeholders (later)     |
+| `RESEND_API_KEY` / `ORDER_FROM_EMAIL` | Resend order-intake email (verify the sending domain first) |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` / `CLOUDINARY_FOLDER` | Media uploads; `CLOUDINARY_FOLDER` defaults to `urban-elite` |
+| `TEST_USE_POSTGRES` | Run tests against Postgres for row-locking/concurrency coverage |
+
+Seeded brand/policy placeholders (see `.env.example`, replace before seeding
+public policy pages): `STORE_LEGAL_NAME`, `STORE_DOMAIN`, `STAFF_DOMAIN`,
+`SHOP_ADDRESS`, `GOOGLE_MAPS_URL`, `GOOGLE_MAPS_EMBED_URL`, `CONTACT_EMAIL`,
+`PRIVACY_EMAIL`, `COURIER_NAME`, `SUPPORT_PHONE`, `WHATSAPP_BUSINESS_NUMBER`,
+`ORDER_INTAKE_EMAIL`, `FACEBOOK_URL`, `INSTAGRAM_URL`, `TIKTOK_URL`, `KRA_PIN`,
+`BUSINESS_REGISTRATION_NUMBER`, and optional delivery fees/windows
+(`SHIPPING_NAIROBI_MODE`, `SHIPPING_NAIROBI_RATE`,
+`SHIPPING_REST_OF_KENYA_MODE`, `SHIPPING_REST_OF_KENYA_RATE`,
+`SHIPPING_HANDLING_DAYS_MIN/MAX`, `SHIPPING_TRANSIT_DAYS_MIN/MAX`).
 
 ## Deploying (Render + Neon)
 

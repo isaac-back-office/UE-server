@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 
 from apps.cart.models import Cart
 
-CART_COOKIE_NAME = "estore_cart"
+CART_COOKIE_NAME = "urban_elite_cart"
 CART_COOKIE_MAX_AGE = 90 * 24 * 60 * 60
 
 MAX_LINE_QUANTITY = 999

@@ -1,7 +1,7 @@
 """API views for the cart app.
 
 The cart is deliberately public (``AllowAny``): there are no customer
-accounts, so possession of the ``estore_cart`` cookie is the cart's identity.
+accounts, so possession of the ``urban_elite_cart`` cookie is the cart's identity.
 Every response refreshes the cookie expiry. Views stay thin  -  line mutations
 live in the services layer and pricing in the selectors.
 """

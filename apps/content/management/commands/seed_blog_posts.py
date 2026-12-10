@@ -4,8 +4,8 @@ Creates the demo categories and posts when their slugs are missing, leaving
 existing rows untouched so staff edits are never silently overwritten. Safe
 to run repeatedly; publishes nothing when everything already exists.
 
-The copy is Urban Elite's own sample editorial content (adapted from the
-retired Urban Elite store), so it contains no Vifaar wording.
+The copy is Urban Elite's own sample editorial content, adapted from the
+retired Urban Elite store, so it contains no legacy Vifaar wording.
 """
 
 from django.core.management.base import BaseCommand
