@@ -5,7 +5,7 @@ existing rows untouched so staff edits are never silently overwritten. Safe
 to run repeatedly; publishes nothing when everything already exists.
 
 The copy is Urban Elite's own sample editorial content, adapted from the
-retired Urban Elite store, so it contains no legacy Vifaar wording.
+retired Urban Elite store.
 """
 
 from django.core.management.base import BaseCommand

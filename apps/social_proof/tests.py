@@ -279,6 +279,12 @@ class ProductViewApiTests(SocialProofTestCase):
         self.assertEqual(response.data["live_viewers"], 1)
         self.assertIn(VISITOR_COOKIE, response.cookies)
 
+    def test_visitor_cookie_uses_urban_elite_name(self):
+        """The visitor cookie is the only brand-named cookie emitted."""
+        self.assertEqual(VISITOR_COOKIE, "urban_elite_visitor")
+        response = self.client.post(self.record_url, {}, format="json")
+        self.assertEqual(set(response.cookies), {"urban_elite_visitor"})
+
     def test_anonymous_can_read_viewer_count(self):
         """Reading the live count is open to any caller."""
         response = self.client.get(self.viewers_url)

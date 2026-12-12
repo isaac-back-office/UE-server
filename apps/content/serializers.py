@@ -347,7 +347,10 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
         Returns:
             list: product cards with id, name, slug, and price.
         """
+        from apps.promotions.services import get_effective_prices
+
         products = list(obj.related_products.all()[:8])
+        prices = get_effective_prices(products) if products else {}
         cards = []
         for product in products:
             image = ""
@@ -359,12 +362,17 @@ class BlogPostDetailSerializer(serializers.ModelSerializer):
                     image = primary.image.url
                 except ValueError:
                     image = ""
+            pricing = prices.get(product.pk)
             cards.append(
                 {
                     "id": product.pk,
                     "name": product.name,
                     "slug": product.slug,
-                    "price": str(product.price),
+                    "price": pricing["price"] if pricing else str(product.price),
+                    "original_price": pricing["original_price"] if pricing else None,
+                    "discount_percent": (
+                        pricing["discount_percent"] if pricing else None
+                    ),
                     "image": image,
                 }
             )

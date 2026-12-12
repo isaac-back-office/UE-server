@@ -25,6 +25,7 @@ from apps.content import cache as content_cache
 from apps.content.models import Banner, ContentPage
 from apps.content.policy_texts import POLICY_PAGES
 from apps.content.services import create_page
+from config.brand import COOKIE_VISITOR_NAME
 
 
 def _make_user(email="buyer@example.com", username="buyer"):
@@ -195,6 +196,14 @@ class SeedPolicyPagesCommandTests(APITestCase):
             str(value) for entry in POLICY_PAGES for value in entry.values()
         )
         self.assertNotIn("REPLACE_ME_", rendered_copy)
+
+    def test_cookie_policy_discloses_visitor_cookie(self):
+        """The published cookie policy names the social-proof visitor cookie."""
+        cookie_policy = next(
+            entry for entry in POLICY_PAGES if entry["slug"] == "cookie-policy"
+        )
+        self.assertIn(COOKIE_VISITOR_NAME, cookie_policy["body"])
+        self.assertIn("30 days", cookie_policy["body"])
 
     def test_seed_creates_all_published_pages(self):
         """A fresh database gains every canonical page."""

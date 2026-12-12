@@ -25,6 +25,7 @@ from config.brand import (
     CONTACT_EMAIL,
     COOKIE_CART_NAME,
     COOKIE_CONSENT_KEY,
+    COOKIE_VISITOR_NAME,
     COOKIE_WISHLIST_KEY,
     COURIER_NAME,
     PRIVACY_EMAIL,
@@ -33,7 +34,7 @@ from config.brand import (
     STORE_SHORT_NAME,
 )
 
-POLICY_VERSION = "1.2"
+POLICY_VERSION = "1.3"
 
 
 def _configured_or(value, fallback):
@@ -97,13 +98,14 @@ POLICY_PAGES = [
             "does, how long it lasts, and how to accept, decline, or change "
             "your choice."
         ),
-        "body": f"""<p><strong>Effective date: 13 October 2026 (version 1.1).</strong></p>
+        "body": f"""<p><strong>Effective date: 12 December 2026 (version 1.3).</strong></p>
 <p>Cookies and similar storage remember things between your visits. We use a small number of them, split into two groups: <strong>essential</strong> ones the shop cannot work without, and <strong>marketing</strong> ones that only ever load with your consent. Refusing marketing storage leaves the shop fully usable.</p>
 <h2>1. Essential storage (always on)</h2>
 <table>
 <thead><tr><th>Name</th><th>Provider</th><th>Purpose</th><th>Duration</th></tr></thead>
 <tbody>
 <tr><td>{COOKIE_CART_NAME}</td><td>{STORE_NAME}</td><td>Remembers your cart between visits so items are still there when you return.</td><td>90 days</td></tr>
+<tr><td>{COOKIE_VISITOR_NAME}</td><td>{STORE_NAME}</td><td>Remembers this browser so live-viewer counts and recent-sales social proof can distinguish visitors. It holds a random identifier, not personal data.</td><td>30 days</td></tr>
 <tr><td>csrftoken</td><td>{STORE_NAME}</td><td>Security token that proves form submissions come from our own pages.</td><td>Session (deleted when you close the browser)</td></tr>
 <tr><td>{COOKIE_CONSENT_KEY}</td><td>{STORE_NAME} (your device only, never sent to us)</td><td>Remembers whether you accepted or declined tracking, which policy version you saw, and when you chose.</td><td>Until you clear it or change it via Cookie settings</td></tr>
 <tr><td>{COOKIE_WISHLIST_KEY}</td><td>{STORE_NAME} (your device only, never sent to us)</td><td>Remembers products you saved to your wishlist.</td><td>Until you clear it</td></tr>

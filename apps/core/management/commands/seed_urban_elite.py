@@ -16,17 +16,20 @@ real staff-entered products are the only catalogue rows, and
 ``--no-demo-content`` to skip the sample blog posts/FAQ page.
 """
 
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.catalog.models import Brand, Category, Product, ProductFAQ
 from apps.collections.models import Collection, CollectionMembership
 from apps.content.models import ContentPage
 from apps.content.services import create_page
 from apps.core.models import SiteConfig
+from apps.promotions.models import Discount
 from config import brand
 
 _SAMPLE_CATEGORIES = [
@@ -640,6 +643,45 @@ class Command(BaseCommand):
                     product=product,
                     defaults={"sort_order": index},
                 )
+
+        self._seed_sample_discounts(products)
+
+    def _seed_sample_discounts(self, products):
+        """Seed demo promotions covering promotion-only and stacked cases."""
+        now = timezone.now()
+        sample_discounts = [
+            {
+                "name": "Sample Kitchen Promo (15% off)",
+                "badge_text": "15% OFF",
+                "discount_type": "percent",
+                "value": Decimal("15.00"),
+                "product_slug": "sample-hearth-4-burner-cooker",
+            },
+            {
+                "name": "Sample Fridge Offer (10% off)",
+                "badge_text": "10% OFF",
+                "discount_type": "percent",
+                "value": Decimal("10.00"),
+                "product_slug": "sample-northline-260l-fridge",
+            },
+        ]
+        for entry in sample_discounts:
+            product = products.get(entry["product_slug"])
+            if product is None:
+                continue
+            discount, created = Discount.objects.get_or_create(
+                name=entry["name"],
+                defaults={
+                    "badge_text": entry["badge_text"],
+                    "scope": "product",
+                    "discount_type": entry["discount_type"],
+                    "value": entry["value"],
+                    "starts_at": now - timedelta(days=1),
+                    "is_active": True,
+                },
+            )
+            if created:
+                discount.products.add(product)
 
     def _seed_product_faqs(self, product):
         """Attach a couple of sample FAQs to a product when it has none."""
