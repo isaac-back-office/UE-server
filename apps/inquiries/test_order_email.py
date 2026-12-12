@@ -233,6 +233,17 @@ class OrderIntakeEmailServiceTests(APITestCase):
         self.assertEqual(inquiry.email_status, "failed")
         self.assertIn("ORDER_FROM_EMAIL", inquiry.email_error)
 
+    @override_settings(ORDER_FROM_EMAIL="REPLACE_ME_ORDER_FROM_EMAIL")
+    @mock.patch("resend.Emails.send")
+    def test_placeholder_sender_is_recorded_without_provider_call(self, mock_send):
+        inquiry = _make_email_inquiry()
+
+        log = send_order_intake_email(inquiry)
+
+        mock_send.assert_not_called()
+        self.assertEqual(log.status, "failed")
+        self.assertIn("ORDER_FROM_EMAIL", log.error_message)
+
     @mock.patch("resend.Emails.send")
     def test_empty_provider_response_is_recorded_as_failed(self, mock_send):
         """A provider response with no body is recorded instead of escaping."""

@@ -19,6 +19,7 @@ from apps.core.selectors import get_site_config
 from apps.inquiries.models import Inquiry
 from apps.inquiries.services import build_handoff_message
 from apps.notifications.models import NotificationLog
+from config.brand import STORE_SHORT_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -361,7 +362,7 @@ def _deliver_order_intake_email(
         return log
 
     sender = (getattr(settings, "ORDER_FROM_EMAIL", "") or "").strip()
-    if not sender:
+    if not sender or "REPLACE_ME_" in sender:
         logger.error(
             "Order-intake email skipped for %s: %s",
             inquiry.reference if inquiry is not None else "test send",
@@ -448,7 +449,7 @@ def send_order_intake_test_email():
     recipient = (getattr(settings, "ORDER_INTAKE_EMAIL", "") or "").strip()
     subject = "Test order intake email"
     body = (
-        "This is a test of the Vifaar order-intake email path. "
+        f"This is a test of the {STORE_SHORT_NAME} order-intake email path. "
         "No customer order is attached."
     )
     return _deliver_order_intake_email(

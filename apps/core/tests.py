@@ -46,7 +46,7 @@ class SiteConfigEndpointTests(APITestCase):
         response = self.client.get(SITE_CONFIG_URL)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIsInstance(response.data, dict)
-        self.assertEqual(response.data["site_name"], "My Store")
+        self.assertEqual(response.data["site_name"], "Urban Elite Appliances")
         self.assertEqual(str(response.data["standard_vat_rate"]), "16.00")
         self.assertEqual(SiteConfig.objects.count(), 1)
 
@@ -146,7 +146,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "Quality appliances.",
                 "contact_email": "hello@example.com",
                 "support_phone": "+254700000000",
@@ -167,24 +167,30 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.patch(
             SITE_CONFIG_URL,
             {
-                "facebook_url": "https://facebook.com/vifaar",
-                "instagram_url": "https://instagram.com/vifaar",
-                "tiktok_url": "https://tiktok.com/@vifaar",
+                "facebook_url": "https://facebook.com/urban-elite-appliances",
+                "instagram_url": "https://instagram.com/urban-elite-appliances",
+                "tiktok_url": "https://tiktok.com/@urban-elite-appliances",
             },
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         config = SiteConfig.objects.get()
-        self.assertEqual(config.facebook_url, "https://facebook.com/vifaar")
-        self.assertEqual(config.instagram_url, "https://instagram.com/vifaar")
-        self.assertEqual(config.tiktok_url, "https://tiktok.com/@vifaar")
+        self.assertEqual(
+            config.facebook_url, "https://facebook.com/urban-elite-appliances"
+        )
+        self.assertEqual(
+            config.instagram_url, "https://instagram.com/urban-elite-appliances"
+        )
+        self.assertEqual(
+            config.tiktok_url, "https://tiktok.com/@urban-elite-appliances"
+        )
 
     def test_update_rejects_a_bare_social_handle(self):
         """A social URL without a scheme yields HTTP 400."""
         self.client.force_authenticate(user=self.staff)
         response = self.client.patch(
             SITE_CONFIG_URL,
-            {"facebook_url": "facebook.com/vifaar"},
+            {"facebook_url": "facebook.com/urban-elite-appliances"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -242,6 +248,101 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         config = SiteConfig.objects.get()
         self.assertEqual(config.inquiry_response_promise, "We reply within 30 minutes.")
 
+    def test_site_config_exposes_empty_policy_defaults(self):
+        """Policy fields exist and stay blank until staff configure them."""
+        response = self.client.get(SITE_CONFIG_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["return_policy_category"], "")
+        self.assertEqual(response.data["return_policy_country"], "")
+        self.assertIsNone(response.data["return_policy_days"])
+        self.assertEqual(response.data["shipping_nairobi_mode"], "")
+        self.assertIsNone(response.data["shipping_nairobi_rate"])
+        self.assertEqual(response.data["shipping_policy_summary"], "")
+
+    def test_staff_can_save_shipping_and_return_policy(self):
+        """A valid policy block round-trips, including country normalization."""
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            SITE_CONFIG_URL,
+            {
+                "return_policy_category": "finite_window",
+                "return_policy_days": 14,
+                "return_policy_method": "return_in_store",
+                "return_policy_fees": "free_return",
+                "return_policy_country": "ke",
+                "return_policy_summary": "Bring unused items back to the shop.",
+                "shipping_nairobi_mode": "free",
+                "shipping_rest_of_kenya_mode": "flat",
+                "shipping_rest_of_kenya_rate": "450.00",
+                "shipping_handling_days_min": 1,
+                "shipping_handling_days_max": 2,
+                "shipping_transit_days_min": 2,
+                "shipping_transit_days_max": 5,
+                "shipping_destination_country": "ke",
+                "shipping_policy_summary": "Nairobi delivery is free.",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        config = SiteConfig.objects.get()
+        self.assertEqual(config.return_policy_days, 14)
+        self.assertEqual(config.return_policy_country, "KE")
+        self.assertEqual(str(config.shipping_rest_of_kenya_rate), "450.00")
+        self.assertEqual(config.shipping_destination_country, "KE")
+
+        read_back = self.client.get(SITE_CONFIG_URL)
+        self.assertEqual(read_back.status_code, status.HTTP_200_OK)
+        self.assertEqual(read_back.data["return_policy_days"], 14)
+        self.assertEqual(read_back.data["shipping_rest_of_kenya_rate"], "450.00")
+        self.assertEqual(read_back.data["shipping_nairobi_mode"], "free")
+
+    def test_update_rejects_a_finite_window_without_days(self):
+        """A finite return window is incomplete without a positive day count."""
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            SITE_CONFIG_URL,
+            {"return_policy_category": "finite_window"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("return_policy_days", response.data["errors"])
+
+    def test_update_rejects_a_flat_shipping_rate_without_amount(self):
+        """Flat-rate delivery requires the amount customers would pay."""
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            SITE_CONFIG_URL,
+            {"shipping_nairobi_mode": "flat"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("shipping_nairobi_rate", response.data["errors"])
+
+    def test_update_rejects_inverted_day_ranges(self):
+        """Maximum dispatch or transit days cannot be below the minimum."""
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            SITE_CONFIG_URL,
+            {
+                "shipping_handling_days_min": 4,
+                "shipping_handling_days_max": 2,
+                "shipping_transit_days_min": 6,
+                "shipping_transit_days_max": 3,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_update_rejects_a_bad_policy_country(self):
+        """Country codes are normalized but must be two letters."""
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.patch(
+            SITE_CONFIG_URL,
+            {"return_policy_country": "Kenya"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_staff_can_partially_update_contact_facts(self):
         """A PATCH with one field leaves the other fields untouched."""
         self.client.force_authenticate(user=self.staff)
@@ -261,7 +362,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "",
                 "contact_email": "",
                 "support_phone": "",
@@ -283,7 +384,7 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         response = self.client.put(
             SITE_CONFIG_URL,
             {
-                "site_name": "My Store",
+                "site_name": "Urban Elite Appliances",
                 "tagline": "",
                 "contact_email": "not-an-email",
                 "support_phone": "",
@@ -314,6 +415,7 @@ class SiteConfigSingletonTests(APITestCase):
         self.assertEqual(settings["default_payment_method"], "mpesa")
         self.assertEqual(settings["payment_methods"], ["mpesa", "cod", "bank_transfer"])
         self.assertIs(settings["shipping_is_vatable"], True)
+        self.assertIs(settings["show_energy_efficiency_trust"], False)
 
     def test_save_forces_pk_one(self):
         """Any save lands on row 1 instead of creating a second record."""

@@ -391,7 +391,7 @@ class InquiryReferenceTests(APITestCase):
         )
 
     def test_create_response_carries_reference(self):
-        """The capture response includes the short VF code for the message text."""
+        """The capture response includes the short UE reference code used in messages."""
         self.client.logout()
         response = self.client.post(
             CREATE_URL,
@@ -402,7 +402,7 @@ class InquiryReferenceTests(APITestCase):
         created = Inquiry.objects.get(pk=response.data["id"])
         self.assertEqual(response.data["reference"], created.reference)
         self.assertRegex(
-            created.reference, r"^VF-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4,8}$"
+            created.reference, r"^UE-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4,8}$"
         )
 
     def test_reference_format_uses_unambiguous_alphabet(self):
@@ -412,7 +412,7 @@ class InquiryReferenceTests(APITestCase):
         codes = set()
         for _ in range(25):
             row = Inquiry.objects.create(channel="whatsapp", cart_snapshot=SNAPSHOT)
-            self.assertTrue(row.reference.startswith("VF-"))
+            self.assertTrue(row.reference.startswith("UE-"))
             suffix = row.reference.split("-", 1)[1]
             self.assertTrue(all(ch in REFERENCE_ALPHABET for ch in suffix))
             for ambiguous in ("0", "O", "1", "I", "L"):
@@ -554,7 +554,7 @@ class WhatsAppTrackingWorkflowTests(APITestCase):
             {
                 "channel": "whatsapp",
                 "cart_snapshot": SNAPSHOT,
-                "page_url": "https://vifaar.example/products/kettle",
+                "page_url": "https://urban-elite.example/products/kettle",
             },
             format="json",
             **headers,
@@ -566,7 +566,7 @@ class WhatsAppTrackingWorkflowTests(APITestCase):
             {
                 "channel": "whatsapp",
                 "cart_snapshot": SNAPSHOT,
-                "page_url": "https://vifaar.example/products/kettle",
+                "page_url": "https://urban-elite.example/products/kettle",
             },
             format="json",
             **headers,
@@ -582,13 +582,13 @@ class WhatsAppTrackingWorkflowTests(APITestCase):
             {
                 "channel": "whatsapp",
                 "cart_snapshot": SNAPSHOT,
-                "page_url": "https://vifaar.example/products/kettle",
+                "page_url": "https://urban-elite.example/products/kettle",
             },
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         message = response.data["message_text"]
-        self.assertIn("https://vifaar.example/products/kettle", message)
+        self.assertIn("https://urban-elite.example/products/kettle", message)
         self.assertIn(f"Ref {response.data['reference']}", message)
 
     def test_recovery_contact_updates_with_valid_token_and_normalizes_phone(self):

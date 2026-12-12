@@ -5,10 +5,13 @@ recent-sales feed but never vary per request live here so they stay reviewable
 in one place rather than scattered across modules.
 """
 
+from config.brand import COOKIE_VISITOR_NAME
+
 # First-party cookie carrying the anonymous visitor identity the live-viewer
 # counters key on. It holds no token and no personal data  -  just a random hex
-# identifier distinguishing one browser from another.
-VISITOR_COOKIE = "e_store_visitor"
+# identifier distinguishing one browser from another. The shared name lives in
+# config.brand so the cookie policy and other public surfaces stay in sync.
+VISITOR_COOKIE = COOKIE_VISITOR_NAME
 
 # How long a minted visitor identity is trusted. Browsing sessions far shorter
 # than this keep their identity across the live window; the Redis set itself

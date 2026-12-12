@@ -134,6 +134,7 @@ def _make_category(**kwargs):
         is_active=kwargs.get("is_active", True),
         parent=kwargs.get("parent"),
         sort_order=kwargs.get("sort_order", 0),
+        hidden_trust_badges=kwargs.get("hidden_trust_badges", []),
     )
 
 
@@ -166,6 +167,7 @@ def _make_product(**kwargs):
         specs=kwargs.get("specs", {"capacity": "200L", "energy_rating": "A"}),
         price=kwargs.get("price", "45000.00"),
         stock_status=kwargs.get("stock_status", "in_stock"),
+        hidden_trust_badges=kwargs.get("hidden_trust_badges", []),
     )
 
 
@@ -849,6 +851,8 @@ class ProductSuggestionTests(APITestCase):
                 "slug",
                 "price",
                 "effective_price",
+                "original_price",
+                "discount_percent",
                 "compare_at_price",
                 "primary_image",
                 "brand_name",
@@ -1195,6 +1199,32 @@ class CategoryAdminTests(APITestCase):
         self.assertEqual(category.name, "New Name")
         self.assertEqual(category.sort_order, 7)
 
+    def test_admin_can_hide_category_trust_badges(self):
+        """A category can suppress named trust badges for its products."""
+        _login(self.client)
+        category = _make_category()
+        url = reverse("api:catalog:admin-category-detail", args=[category.pk])
+        response = self.client.patch(
+            url,
+            {"hidden_trust_badges": ["delivery", "support"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        category.refresh_from_db()
+        self.assertEqual(category.hidden_trust_badges, ["delivery", "support"])
+
+    def test_admin_cannot_hide_unknown_category_trust_badge(self):
+        """Unknown badge keys are rejected instead of silently stored."""
+        _login(self.client)
+        category = _make_category()
+        url = reverse("api:catalog:admin-category-detail", args=[category.pk])
+        response = self.client.patch(
+            url,
+            {"hidden_trust_badges": ["delivery", "warranty"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_admin_can_delete_category(self):
         """An admin can delete a category."""
         _login(self.client)
@@ -1367,6 +1397,52 @@ class ProductAdminTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         product.refresh_from_db()
         self.assertEqual(product.name, "Updated Fridge")
+
+    def test_admin_can_hide_product_trust_badges(self):
+        """A product can suppress named trust badges on its detail page."""
+        product = _make_product()
+        url = reverse("api:catalog:admin-product-detail", args=[product.pk])
+        response = self.client.patch(
+            url,
+            {"hidden_trust_badges": ["trial"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        product.refresh_from_db()
+        self.assertEqual(product.hidden_trust_badges, ["trial"])
+
+    def test_admin_cannot_hide_unknown_product_trust_badge(self):
+        """Unknown badge keys are rejected instead of silently stored."""
+        product = _make_product()
+        url = reverse("api:catalog:admin-product-detail", args=[product.pk])
+        response = self.client.patch(
+            url,
+            {"hidden_trust_badges": ["delivery", "price"]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_admin_cannot_hide_non_string_product_trust_badge(self):
+        """Non-string badge entries are rejected instead of raising a server error."""
+        product = _make_product()
+        url = reverse("api:catalog:admin-product-detail", args=[product.pk])
+        response = self.client.patch(
+            url,
+            {"hidden_trust_badges": ["delivery", {"badge": "trial"}]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_product_detail_exposes_hidden_trust_badges(self):
+        """The public detail response lets the storefront honor opt-outs."""
+        self.client.credentials()
+        category = _make_category(hidden_trust_badges=["support"])
+        product = _make_product(category=category, hidden_trust_badges=["delivery"])
+        url = reverse("api:catalog:product-detail", args=[product.slug])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["hidden_trust_badges"], ["delivery"])
+        self.assertEqual(response.data["category"]["hidden_trust_badges"], ["support"])
 
     def test_admin_can_delete_product(self):
         """An admin can delete a product."""
@@ -3013,3 +3089,200 @@ class ProductPriceThrottleTests(APITestCase):
         self.assertEqual(rates["auth_reauth"], "10/min")
         self.assertEqual(rates["inquiry_write"], "20/min")
         self.assertEqual(rates["order_write"], "5/min")
+
+
+class DiscountDisplaySerializerAndValidationTests(APITestCase):
+    """Covers discount display fields, staff validation, and cache refresh."""
+
+    def setUp(self):
+        cache.clear()
+        self.category = Category.objects.create(
+            name="Washers", slug="washers-dd", is_active=True
+        )
+        self.brand = Brand.objects.create(name="Verdant", slug="verdant-dd")
+        self.staff = User.objects.create_user(
+            username="staff_dd",
+            email="staff_dd@example.com",
+            password="Password123!",
+            is_staff=True,
+        )
+        self.product = Product.objects.create(
+            name="Washer 8kg",
+            slug="washer-8kg-dd",
+            sku="DD-WM-800",
+            category=self.category,
+            brand=self.brand,
+            price=Decimal("47990.00"),
+            compare_at_price=Decimal("52990.00"),
+            short_description="8kg washer",
+            description="8kg washer description",
+            is_active=True,
+        )
+
+    def test_public_serializers_expose_original_price_and_discount_percent(self):
+        """List, detail, price, and suggestions all surface consistent fields."""
+        list_res = self.client.get(URLS["products"])
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        row = next(
+            r for r in list_res.data["results"] if r["slug"] == self.product.slug
+        )
+        self.assertEqual(row["effective_price"], "47990.00")
+        self.assertEqual(row["original_price"], "52990.00")
+        self.assertEqual(row["discount_percent"], 9)
+
+        detail_res = self.client.get(
+            reverse("api:catalog:product-detail", args=[self.product.slug])
+        )
+        self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail_res.data["original_price"], "52990.00")
+        self.assertEqual(detail_res.data["discount_percent"], 9)
+        self.assertEqual(
+            detail_res.data["effective_pricing"]["original_price"], "52990.00"
+        )
+        self.assertEqual(detail_res.data["effective_pricing"]["discount_percent"], 9)
+
+        price_res = self.client.get(
+            reverse("api:catalog:product-price", args=[self.product.slug])
+        )
+        self.assertEqual(price_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(price_res.data["product"]["original_price"], "52990.00")
+        self.assertEqual(price_res.data["product"]["discount_percent"], 9)
+
+        suggest_res = self.client.get(URLS["suggestions"], {"q": "washer"})
+        self.assertEqual(suggest_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(suggest_res.data["products"][0]["original_price"], "52990.00")
+        self.assertEqual(suggest_res.data["products"][0]["discount_percent"], 9)
+
+    def test_staff_create_and_update_compare_at_price_validation(self):
+        """Admin endpoints validate compare_at_price > price and allow clearing."""
+        self.client.force_authenticate(user=self.staff)
+        create_url = reverse("api:catalog:admin-product-list-create")
+
+        bad_low = self.client.post(
+            create_url,
+            {
+                "name": "Bad Low",
+                "sku": "DD-BAD-LOW",
+                "price": "4000.00",
+                "compare_at_price": "3000.00",
+                "description": "Test",
+            },
+            format="json",
+        )
+        self.assertEqual(bad_low.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("compare_at_price", bad_low.data["errors"])
+
+        bad_equal = self.client.post(
+            create_url,
+            {
+                "name": "Bad Equal",
+                "sku": "DD-BAD-EQ",
+                "price": "4000.00",
+                "compare_at_price": "4000.00",
+                "description": "Test",
+            },
+            format="json",
+        )
+        self.assertEqual(bad_equal.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("compare_at_price", bad_equal.data["errors"])
+
+        bad_neg = self.client.post(
+            create_url,
+            {
+                "name": "Bad Neg",
+                "sku": "DD-BAD-NEG",
+                "price": "4000.00",
+                "compare_at_price": "-100.00",
+                "description": "Test",
+            },
+            format="json",
+        )
+        self.assertEqual(bad_neg.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("compare_at_price", bad_neg.data["errors"])
+
+        ok_create = self.client.post(
+            create_url,
+            {
+                "name": "Valid Discount Product",
+                "sku": "DD-OK-1",
+                "price": "4000.00",
+                "compare_at_price": "5000.00",
+                "description": "Test",
+            },
+            format="json",
+        )
+        self.assertEqual(ok_create.status_code, status.HTTP_201_CREATED)
+        product_id = ok_create.data["id"]
+        self.assertEqual(ok_create.data["compare_at_price"], "5000.00")
+
+        detail_url = reverse("api:catalog:admin-product-detail", args=[product_id])
+        bad_raise_price = self.client.patch(
+            detail_url, {"price": "5500.00"}, format="json"
+        )
+        self.assertEqual(bad_raise_price.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("compare_at_price", bad_raise_price.data["errors"])
+
+        clear_res = self.client.patch(
+            detail_url, {"compare_at_price": ""}, format="json"
+        )
+        self.assertEqual(clear_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(clear_res.data["compare_at_price"])
+
+    @mock.patch("apps.catalog.tasks.schedule_storefront_product_revalidation")
+    def test_compare_at_change_refreshes_caches_and_revalidates(self, revalidate_mock):
+        """Changing compare_at_price busts list/suggestion/effective caches."""
+        list_url = URLS["products"]
+        suggest_url = URLS["suggestions"]
+        self.client.get(list_url)
+        self.client.get(suggest_url, {"q": "washer"})
+
+        self.product.compare_at_price = Decimal("60000.00")
+        self.product.save()
+
+        revalidate_mock.assert_called_once_with(self.product.pk)
+        list_after = self.client.get(list_url)
+        row = next(
+            r for r in list_after.data["results"] if r["slug"] == self.product.slug
+        )
+        self.assertEqual(row["original_price"], "60000.00")
+        self.assertEqual(row["discount_percent"], 20)
+
+        suggest_after = self.client.get(suggest_url, {"q": "washer"})
+        self.assertEqual(
+            suggest_after.data["products"][0]["original_price"], "60000.00"
+        )
+        self.assertEqual(suggest_after.data["products"][0]["discount_percent"], 20)
+
+    def test_product_list_batch_pricing_has_no_n_plus_one(self):
+        """Product list serializes discounted rows in constant query count."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.promotions.models import Discount
+
+        for i in range(5):
+            Product.objects.create(
+                name=f"Batch Washer {i}",
+                slug=f"batch-washer-{i}",
+                sku=f"DD-BATCH-{i}",
+                category=self.category,
+                brand=self.brand,
+                price=Decimal("4000.00"),
+                compare_at_price=Decimal("5000.00"),
+                description="Batch test",
+                is_active=True,
+            )
+        Discount.objects.create(
+            name="List Sale",
+            scope="sitewide",
+            discount_type="percent",
+            value=Decimal("10.00"),
+            starts_at=timezone.now() - timedelta(days=1),
+        )
+        cache.clear()
+        with CaptureQueriesContext(connection) as ctx:
+            res = self.client.get(URLS["products"])
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data["results"]), 6)
+        self.assertLessEqual(len(ctx.captured_queries), 12)

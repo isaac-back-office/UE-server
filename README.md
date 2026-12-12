@@ -1,7 +1,7 @@
-# E-Commerce Platform (e-store)
+# Urban Elite Appliances Backend (`UE-server`)
 
-Single-tenant, API-first, modular e-commerce backend for a Kenyan home
-appliance business.
+Single-tenant, API-first, modular e-commerce backend for Urban Elite Appliances
+(Kenyan home-appliance business).
 
 ## Stack
 
@@ -20,8 +20,17 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 # Fill in DATABASE_URL (or the DB_* variables) and REDIS_URL.
 python manage.py migrate
+python manage.py seed_urban_elite   # settings, catalogue, content, delivery areas
 python manage.py runserver
 ```
+
+`seed_urban_elite` is the one-command bootstrap for a fresh Urban Elite
+database. It publishes the Urban Elite business settings, the canonical policy
+pages, the courier delivery areas, a small clearly fake sample catalogue
+(categories, brands, collections, 10 products, product FAQs), and the demo blog
+posts/FAQ page. It is idempotent and never overwrites staff edits. Use
+`--no-sample-catalogue --no-demo-content` for a production database that must
+contain only real staff-entered data.
 
 The test runner swaps in in-memory SQLite unless `TEST_USE_POSTGRES=True` is
 set. Set that flag to exercise the row-locking and concurrency paths against
@@ -87,6 +96,19 @@ need no external services.
 | `NOTIFICATIONS_CALLBACK_IPS` / `NOTIFICATIONS_CALLBACK_SECRET` | SMS delivery-report callback trust |
 | `SENTRY_DSN` / `SENTRY_TRACES_SAMPLE_RATE` | Error tracking (empty = disabled) |
 | `CDN_DOMAIN`, `AWS_*` | CDN/object-storage placeholders (later)     |
+| `RESEND_API_KEY` / `ORDER_FROM_EMAIL` | Resend order-intake email (verify the sending domain first) |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` / `CLOUDINARY_FOLDER` | Media uploads; `CLOUDINARY_FOLDER` defaults to `urban-elite` |
+| `TEST_USE_POSTGRES` | Run tests against Postgres for row-locking/concurrency coverage |
+
+Seeded brand/policy placeholders (see `.env.example`, replace before seeding
+public policy pages): `STORE_LEGAL_NAME`, `STORE_DOMAIN`, `STAFF_DOMAIN`,
+`SHOP_ADDRESS`, `GOOGLE_MAPS_URL`, `GOOGLE_MAPS_EMBED_URL`, `CONTACT_EMAIL`,
+`PRIVACY_EMAIL`, `COURIER_NAME`, `SUPPORT_PHONE`, `WHATSAPP_BUSINESS_NUMBER`,
+`ORDER_INTAKE_EMAIL`, `FACEBOOK_URL`, `INSTAGRAM_URL`, `TIKTOK_URL`, `KRA_PIN`,
+`BUSINESS_REGISTRATION_NUMBER`, and optional delivery fees/windows
+(`SHIPPING_NAIROBI_MODE`, `SHIPPING_NAIROBI_RATE`,
+`SHIPPING_REST_OF_KENYA_MODE`, `SHIPPING_REST_OF_KENYA_RATE`,
+`SHIPPING_HANDLING_DAYS_MIN/MAX`, `SHIPPING_TRANSIT_DAYS_MIN/MAX`).
 
 ## Deploying (Render + Neon)
 
@@ -104,7 +126,7 @@ need no external services.
    are at `/api/swagger/`, but require a staff login outside development.
 
 The frontend only needs the web service URL as its API base URL
-(e.g. `https://e-store-api.onrender.com`).
+(e.g. `https://urban-elite-api.onrender.com`).
 
 ### Trusted storefront server reads
 
@@ -133,16 +155,30 @@ After migrations, load only the reference data the storefront needs on day
 one:
 
 ```bash
-python manage.py sync_delivery_areas
-python manage.py seed_policy_pages
+python manage.py seed_urban_elite --no-sample-catalogue --no-demo-content
 python manage.py createsuperuser
 ```
 
-`SiteConfig` is created with safe defaults the first time it is read; fill in
-the business name, KRA PIN, contact details, social links, and upload the logo
-through the staff console. Both seed commands are idempotent and leave staff
-edits untouched. Catalogue data is intentionally empty: enter real categories,
-brands, and products through the staff console after launch.
+The command fills `SiteConfig` with Urban Elite defaults and seeds the policy
+pages, delivery areas, and any configured delivery-fee settings. Fill in the
+remaining business facts (KRA PIN, contact details, social links, logo) through
+the staff console. It is idempotent and leaves staff edits untouched. Real
+categories, brands, and products are entered through the staff console after
+launch; the sample catalogue is for local development only.
+
+### Keeping return policy copy and enforcement in sync
+
+The canonical returns page body still contains fixed 7-day/Nairobi wording,
+while the new return policy fields in `SiteConfig` can advertise a different
+window, fee, or destination. When staff change those fields, also update the
+returns page text in the content console. `seed_policy_pages --update`
+refreshes the seeded bodies but overwrites staff edits, so only run it after
+reviewing the resulting content.
+
+The returns request service still enforces
+`SiteConfig.cooling_off_period_days`, not `return_policy_days`. Keep the two
+equal until the return settings are unified; otherwise the storefront can
+advertise a return window the API rejects.
 
 Load-test data can be removed from a development database without touching
 real rows:
@@ -158,6 +194,7 @@ an environment that points at a disposable PostgreSQL database:
 python manage.py check --deploy
 python manage.py makemigrations --check --dry-run
 python manage.py migrate
+python manage.py seed_urban_elite --no-sample-catalogue --no-demo-content
 TEST_USE_POSTGRES=True python manage.py test
 ```
 

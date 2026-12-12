@@ -4,6 +4,7 @@ Views stay thin; email/phone normalization, password management, and token
 revocation live here so every caller uses the same entry point.
 """
 
+import logging
 import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -19,6 +20,8 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.accounts.models import User
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_email(email):
@@ -173,11 +176,21 @@ def send_password_reset_email(email, request):
     user = User.objects.filter(email__iexact=normalize_email(email)).first()
     if user is None:
         return 0
+    sender = (settings.DEFAULT_FROM_EMAIL or "").strip()
+    reset_link_base = (settings.RESET_LINK_BASE or "").strip()
+    if not sender or "REPLACE_ME_" in sender:
+        logger.error(
+            "Password-reset email skipped: DEFAULT_FROM_EMAIL is not configured."
+        )
+        return 0
+    if not reset_link_base or "REPLACE_ME_" in reset_link_base:
+        logger.error("Password-reset email skipped: RESET_LINK_BASE is not configured.")
+        return 0
 
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
     domain = get_current_site(request).domain
-    reset_url = build_password_reset_url(settings.RESET_LINK_BASE, uid, token)
+    reset_url = build_password_reset_url(reset_link_base, uid, token)
 
     subject = render_to_string(
         "accounts/password_reset_subject.txt", {"user": user}
@@ -188,7 +201,7 @@ def send_password_reset_email(email, request):
     return send_mail(
         subject,
         text_message,
-        settings.DEFAULT_FROM_EMAIL,
+        sender,
         [email],
         html_message=html_message,
     )

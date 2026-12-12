@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
@@ -12,6 +13,16 @@ from apps.catalog.models import (
     ProductImage,
     RelatedProduct,
 )
+
+TRUST_BADGE_KEYS = ("delivery", "trial", "support")
+
+
+@extend_schema_field(
+    serializers.ListField(child=serializers.ChoiceField(choices=TRUST_BADGE_KEYS))
+)
+class HiddenTrustBadgesField(serializers.JSONField):
+    """Keep JSONField runtime behavior while documenting its validated list shape."""
+
 
 # Category serializers.
 
@@ -54,6 +65,10 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
 
     children = CategoryListSerializer(many=True, read_only=True)
     product_count = serializers.SerializerMethodField()
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden for products in this category.",
+    )
 
     class Meta:
         model = Category
@@ -70,6 +85,7 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
             "sort_order",
             "children",
             "product_count",
+            "hidden_trust_badges",
         ]
         read_only_fields = ["id"]
 
@@ -94,6 +110,10 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
     ``name``.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        required=False,
+        help_text="Trust badges hidden for products in this category.",
+    )
     slug = serializers.SlugField(
         required=False,
         allow_blank=True,
@@ -119,8 +139,30 @@ class CategoryWriteSerializer(serializers.ModelSerializer):
             "is_active",
             "parent",
             "sort_order",
+            "hidden_trust_badges",
         ]
         read_only_fields = ["id"]
+
+    def validate_hidden_trust_badges(self, value):
+        """Reject trust-badge keys outside the supported set.
+
+        Args:
+            value: the submitted list of badge keys.
+
+        Returns:
+            list: the validated badge keys.
+
+        Raises:
+            serializers.ValidationError: when an unknown badge key is sent.
+        """
+        allowed = set(TRUST_BADGE_KEYS)
+        if not isinstance(value, list) or any(
+            not isinstance(item, str) or item not in allowed for item in value
+        ):
+            raise serializers.ValidationError(
+                "Use badge keys: delivery, trial, support."
+            )
+        return list(dict.fromkeys(value))
 
     def validate_image(self, value):
         """Validate the uploaded image via the shared validator."""
@@ -500,6 +542,8 @@ class ProductListSerializer(serializers.ModelSerializer):
     )
     primary_image = serializers.SerializerMethodField()
     effective_price = serializers.SerializerMethodField()
+    original_price = serializers.SerializerMethodField()
+    discount_percent = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -510,6 +554,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             "sku",
             "price",
             "effective_price",
+            "original_price",
+            "discount_percent",
             "compare_at_price",
             "stock_status",
             "short_description",
@@ -528,14 +574,35 @@ class ProductListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def _pricing_entry(self, obj):
+        """Return the cached or computed effective-pricing entry for ``obj``."""
+        prices = self.context.get("effective_prices")
+        if prices is not None and obj.pk in prices:
+            return prices[obj.pk]
+        fallback = getattr(self, "_fallback_prices", None)
+        if fallback is None:
+            fallback = {}
+            self._fallback_prices = fallback
+        if obj.pk not in fallback:
+            from apps.promotions.services import get_effective_prices
+
+            fallback[obj.pk] = get_effective_prices([obj])[obj.pk]
+        return fallback[obj.pk]
+
+    @extend_schema_field(serializers.CharField())
     def get_effective_price(self, obj):
         """Return the server-computed price used by product cards."""
-        from apps.promotions.services import get_effective_prices
+        return self._pricing_entry(obj)["price"]
 
-        prices = self.context.get("effective_prices")
-        if prices is None:
-            prices = get_effective_prices([obj])
-        return prices[obj.pk]["price"]
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_original_price(self, obj):
+        """Return the display-only original price when discounted, or None."""
+        return self._pricing_entry(obj)["original_price"]
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_discount_percent(self, obj):
+        """Return the rounded display discount percentage (1..99), or None."""
+        return self._pricing_entry(obj)["discount_percent"]
 
     def get_primary_image(self, obj):
         """Return the display URL for a product's primary image, or None.
@@ -598,6 +665,8 @@ class ProductSuggestionSerializer(ProductListSerializer):
             "slug",
             "price",
             "effective_price",
+            "original_price",
+            "discount_percent",
             "compare_at_price",
             "primary_image",
             "brand_name",
@@ -686,9 +755,22 @@ class ProductDetailCategorySerializer(serializers.ModelSerializer):
     it and computing it would fire a count query per nested object.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden for products in this category.",
+    )
+
     class Meta:
         model = Category
-        fields = ["id", "name", "slug", "image", "is_active", "parent"]
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "image",
+            "is_active",
+            "parent",
+            "hidden_trust_badges",
+        ]
         read_only_fields = fields
 
 
@@ -727,6 +809,8 @@ class RelatedProductDetailSerializer(serializers.ModelSerializer):
     )
     primary_image = serializers.SerializerMethodField()
     effective_price = serializers.SerializerMethodField()
+    original_price = serializers.SerializerMethodField()
+    discount_percent = serializers.SerializerMethodField()
 
     class Meta:
         model = RelatedProduct
@@ -740,6 +824,8 @@ class RelatedProductDetailSerializer(serializers.ModelSerializer):
             "stock_status",
             "primary_image",
             "effective_price",
+            "original_price",
+            "discount_percent",
         ]
         read_only_fields = fields
 
@@ -763,24 +849,38 @@ class RelatedProductDetailSerializer(serializers.ModelSerializer):
                 return None
         return None
 
-    def get_effective_price(self, obj):
-        """Return the server-computed effective price for the related product.
-
-        Args:
-            obj (RelatedProduct): the related-product link.
-
-        Returns:
-            str: the effective price as a decimal string.
-        """
+    def _related_pricing_entry(self, obj):
+        """Return the server-computed pricing breakdown for ``obj.related_product``."""
         prices = self.context.get("related_prices", {})
         entry = prices.get(obj.related_product_id)
         if entry:
-            return entry["price"]
-        from apps.promotions.services import get_effective_prices
+            return entry
+        fallback = getattr(self, "_fallback_related_prices", None)
+        if fallback is None:
+            fallback = {}
+            self._fallback_related_prices = fallback
+        if obj.related_product_id not in fallback:
+            from apps.promotions.services import get_effective_prices
 
-        return get_effective_prices([obj.related_product])[obj.related_product_id][
-            "price"
-        ]
+            fallback[obj.related_product_id] = get_effective_prices(
+                [obj.related_product]
+            )[obj.related_product_id]
+        return fallback[obj.related_product_id]
+
+    @extend_schema_field(serializers.CharField())
+    def get_effective_price(self, obj):
+        """Return the server-computed effective price for the related product."""
+        return self._related_pricing_entry(obj)["price"]
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_original_price(self, obj):
+        """Return the display-only original price for the related product."""
+        return self._related_pricing_entry(obj)["original_price"]
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_discount_percent(self, obj):
+        """Return the rounded discount percentage for the related product."""
+        return self._related_pricing_entry(obj)["discount_percent"]
 
 
 class ProductDetailSerializer(serializers.ModelSerializer):
@@ -802,7 +902,13 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         source="replacement_product.name", read_only=True, default=None
     )
     effective_pricing = serializers.SerializerMethodField()
+    original_price = serializers.SerializerMethodField()
+    discount_percent = serializers.SerializerMethodField()
     json_ld = serializers.SerializerMethodField()
+    hidden_trust_badges = HiddenTrustBadgesField(
+        read_only=True,
+        help_text="Trust badges hidden on this product's detail page.",
+    )
 
     class Meta:
         model = Product
@@ -817,6 +923,8 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "supplier_sku",
             "price",
             "effective_pricing",
+            "original_price",
+            "discount_percent",
             "compare_at_price",
             "cost_price",
             "barcode",
@@ -863,6 +971,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "meta_title",
             "meta_description",
             "gtin",
+            "hidden_trust_badges",
             "pricing_tiers",
             "images",
             "faqs",
@@ -879,11 +988,31 @@ class ProductDetailSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def _detail_pricing(self, obj):
+        """Return and memoize the effective pricing dict for the detail object."""
+        cache_map = getattr(self, "_detail_pricing_cache", None)
+        if cache_map is None:
+            cache_map = {}
+            self._detail_pricing_cache = cache_map
+        if obj.pk not in cache_map:
+            from apps.promotions.services import get_effective_prices
+
+            cache_map[obj.pk] = get_effective_prices([obj])[obj.pk]
+        return cache_map[obj.pk]
+
     def get_effective_pricing(self, obj):
         """Return the effective price and discount for the product detail."""
-        from apps.promotions.services import get_effective_prices
+        return self._detail_pricing(obj)
 
-        return get_effective_prices([obj])[obj.pk]
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_original_price(self, obj):
+        """Return the display-only original price when discounted, or None."""
+        return self._detail_pricing(obj)["original_price"]
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_discount_percent(self, obj):
+        """Return the rounded display discount percentage (1..99), or None."""
+        return self._detail_pricing(obj)["discount_percent"]
 
     def get_related_products(self, obj):
         """Return related products inline, pre-computed with effective prices.
@@ -926,9 +1055,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         Returns:
             dict: the JSON-LD structured data.
         """
-        from apps.promotions.services import get_effective_prices
-
-        pricing = get_effective_prices([obj])[obj.pk]
+        pricing = self._detail_pricing(obj)
         effective_price = pricing["price"]
 
         stock_map = {
@@ -992,6 +1119,10 @@ class ProductWriteSerializer(serializers.ModelSerializer):
     ``name``.
     """
 
+    hidden_trust_badges = HiddenTrustBadgesField(
+        required=False,
+        help_text="Trust badges hidden on this product's detail page.",
+    )
     slug = serializers.SlugField(
         required=False,
         allow_blank=True,
@@ -1089,8 +1220,74 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "meta_title",
             "meta_description",
             "gtin",
+            "hidden_trust_badges",
         ]
         read_only_fields = ["id"]
+
+    def validate_hidden_trust_badges(self, value):
+        """Reject trust-badge keys outside the supported set.
+
+        Args:
+            value: the submitted list of badge keys.
+
+        Returns:
+            list: the validated badge keys.
+
+        Raises:
+            serializers.ValidationError: when an unknown badge key is sent.
+        """
+        allowed = set(TRUST_BADGE_KEYS)
+        if not isinstance(value, list) or any(
+            not isinstance(item, str) or item not in allowed for item in value
+        ):
+            raise serializers.ValidationError(
+                "Use badge keys: delivery, trial, support."
+            )
+        return list(dict.fromkeys(value))
+
+    def to_internal_value(self, data):
+        """Treat blank compare_at_price strings as null so staff can clear it."""
+        if hasattr(data, "get") and data.get("compare_at_price") == "":
+            data = data.copy()
+            data["compare_at_price"] = None
+        return super().to_internal_value(data)
+
+    def validate_price(self, value):
+        """Reject negative selling prices."""
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Selling price must be non-negative.")
+        return value
+
+    def validate_compare_at_price(self, value):
+        """Reject negative original (compare-at) prices."""
+        if value is not None and value < 0:
+            raise serializers.ValidationError(
+                "Original price (compare_at_price) cannot be negative."
+            )
+        return value
+
+    def validate(self, attrs):
+        """Require compare_at_price (original price) to exceed selling price."""
+        attrs = super().validate(attrs)
+        if self.instance is None or "price" in attrs or "compare_at_price" in attrs:
+            price = attrs.get("price", getattr(self.instance, "price", None))
+            compare_at_price = attrs.get(
+                "compare_at_price", getattr(self.instance, "compare_at_price", None)
+            )
+            if (
+                compare_at_price is not None
+                and price is not None
+                and compare_at_price <= price
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "compare_at_price": (
+                            "Original price (compare_at_price) must be higher "
+                            "than the selling price."
+                        )
+                    }
+                )
+        return attrs
 
     def create(self, validated_data):
         """Create the product, generating a slug from the name if omitted.
