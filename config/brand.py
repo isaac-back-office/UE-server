@@ -59,6 +59,7 @@ INQUIRY_REFERENCE_PREFIX = "UE"
 COOKIE_CONSENT_KEY = "urban-elite-tracking-consent"
 COOKIE_WISHLIST_KEY = "urban-elite-wishlist"
 COOKIE_CART_NAME = "urban_elite_cart"
+COOKIE_VISITOR_NAME = "urban_elite_visitor"
 
 DEFAULT_CURRENCY = "KES"
 DEFAULT_LOCALE = "en-KE"
