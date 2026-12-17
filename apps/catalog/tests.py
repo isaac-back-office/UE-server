@@ -3087,3 +3087,73 @@ class ProductPriceThrottleTests(APITestCase):
         self.assertEqual(rates["auth_reauth"], "10/min")
         self.assertEqual(rates["inquiry_write"], "20/min")
         self.assertEqual(rates["order_write"], "5/min")
+
+
+class AdminProductPricePersistenceTests(APITestCase):
+    """Staff price updates persist in DB, return fresh data, and clear price caches."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = _make_admin()
+        self.customer = _make_user(username="customer", email="customer@example.com")
+        self.product = _make_product(
+            name="Chest Freezer 200L",
+            slug="chest-freezer-200l",
+            sku="FRZ-200",
+            price=Decimal("45000.00"),
+        )
+        self.url = reverse("api:catalog:admin-product-detail", args=[self.product.pk])
+        self.price_url = reverse("api:catalog:product-price", args=[self.product.slug])
+
+    def test_anonymous_and_non_staff_cannot_update_price(self):
+        """Anonymous and non-staff callers are rejected on product PATCH."""
+        anon_resp = self.client.patch(self.url, {"price": "34495.00"}, format="json")
+        self.assertIn(
+            anon_resp.status_code,
+            [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
+        )
+
+        self.client.force_authenticate(user=self.customer)
+        cust_resp = self.client.patch(self.url, {"price": "34495.00"}, format="json")
+        self.assertEqual(cust_resp.status_code, status.HTTP_403_FORBIDDEN)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.price, Decimal("45000.00"))
+
+    def test_staff_patch_price_persists_and_invalidates_warm_cache(self):
+        """Updating price via staff PATCH persists to DB and refreshes effective price."""
+        from apps.promotions.services import get_effective_price
+
+        warm_effective = get_effective_price(self.product)
+        self.assertEqual(warm_effective["price"], "45000.00")
+        warm_public = self.client.get(self.price_url)
+        self.assertEqual(warm_public.status_code, status.HTTP_200_OK)
+        self.assertEqual(warm_public.data["product"]["price"], "45000.00")
+
+        self.client.force_authenticate(user=self.admin)
+        patch_resp = self.client.patch(self.url, {"price": "34495.00"}, format="json")
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_resp.data["price"], "34495.00")
+
+        persisted = Product.objects.get(pk=self.product.pk)
+        self.assertEqual(persisted.price, Decimal("34495.00"))
+
+        get_resp = self.client.get(self.url)
+        self.assertEqual(get_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(get_resp.data["price"], "34495.00")
+
+        fresh_effective = get_effective_price(persisted)
+        self.assertEqual(fresh_effective["price"], "34495.00")
+        fresh_public = self.client.get(self.price_url)
+        self.assertEqual(fresh_public.status_code, status.HTTP_200_OK)
+        self.assertEqual(fresh_public.data["product"]["price"], "34495.00")
+
+    def test_invalid_price_returns_error_and_leaves_db_unchanged(self):
+        """Negative or non-numeric prices return 400 without mutating the DB."""
+        self.client.force_authenticate(user=self.admin)
+        for bad_price in ["-10.00", "not-a-number"]:
+            resp = self.client.patch(self.url, {"price": bad_price}, format="json")
+            self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        persisted = Product.objects.get(pk=self.product.pk)
+        self.assertEqual(persisted.price, Decimal("45000.00"))
