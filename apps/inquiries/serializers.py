@@ -8,6 +8,7 @@ and is validated line by line. Staff serializers expose the queue fields
 and the status-transition input.
 """
 
+import html
 import re
 
 import bleach
@@ -33,7 +34,7 @@ def _clean_text(value, *, max_length=None):
     Returns:
         str: the sanitized text.
     """
-    cleaned = bleach.clean(value or "", tags=set(), strip=True).strip()
+    cleaned = html.unescape(bleach.clean(value or "", tags=set(), strip=True)).strip()
     if max_length is not None:
         cleaned = cleaned[:max_length]
     return cleaned
@@ -197,11 +198,9 @@ class InquiryCreateSerializer(serializers.Serializer):
         cleaned = _validate_snapshot(value)
         for line in cleaned:
             if "name" in line:
-                line["name"] = bleach.clean(
-                    line["name"], tags=set(), strip=True
-                ).strip()
+                line["name"] = _clean_text(line["name"])
             if "sku" in line:
-                line["sku"] = bleach.clean(line["sku"], tags=set(), strip=True).strip()
+                line["sku"] = _clean_text(line["sku"])
         return cleaned
 
     def validate(self, attrs):

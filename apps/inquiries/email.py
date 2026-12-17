@@ -19,7 +19,7 @@ from apps.core.selectors import get_site_config
 from apps.inquiries.models import Inquiry
 from apps.inquiries.services import build_handoff_message
 from apps.notifications.models import NotificationLog
-from config.brand import STORE_SHORT_NAME
+from config.brand import STORE_NAME, STORE_SHORT_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -222,6 +222,9 @@ def _order_intake_body(inquiry):
                 cart_snapshot=inquiry.cart_snapshot,
                 reference=inquiry.reference,
             ),
+            "",
+            "-- ",
+            STORE_NAME,
         ]
     )
     return "\n".join(lines)

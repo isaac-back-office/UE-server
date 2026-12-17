@@ -722,6 +722,9 @@ class PasswordResetTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("reset", mail.outbox[0].body.lower())
+        self.assertIn("testserver", mail.outbox[0].subject)
+        self.assertNotIn("your  account", mail.outbox[0].subject)
+        self.assertIn("Urban Elite Appliances", mail.outbox[0].body)
 
     def test_request_does_not_reveal_unknown_email(self):
         """An unknown email still returns 202 and sends nothing."""

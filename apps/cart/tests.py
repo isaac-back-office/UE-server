@@ -8,6 +8,7 @@ per-cart line isolation, and bad-cookie rotation.
 from decimal import Decimal
 
 from django.core.cache import cache
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -59,6 +60,13 @@ class CartRetrieveTests(APITestCase):
         self.assertEqual(cookie["samesite"], "Lax")
         self.assertEqual(response.data["item_count"], 0)
         self.assertEqual(response.data["items"], [])
+
+    @override_settings(CART_COOKIE_SAMESITE="None", CART_COOKIE_SECURE=True)
+    def test_cross_site_cookie_can_be_configured(self):
+        """Deployments on separate origins can request a SameSite=None cookie."""
+        response = self.client.get(CART_URL)
+        self.assertEqual(response.cookies[CART_COOKIE_NAME]["samesite"], "None")
+        self.assertTrue(response.cookies[CART_COOKIE_NAME]["secure"])
 
     def test_cookie_carries_across_requests(self):
         """The same cookie resolves the same cart on a later read."""

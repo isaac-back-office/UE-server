@@ -11,6 +11,7 @@ class InquiryAdmin(admin.ModelAdmin):
 
     list_display = (
         "id",
+        "reference_code",
         "channel",
         "status",
         "email_status",
@@ -21,6 +22,7 @@ class InquiryAdmin(admin.ModelAdmin):
     )
     list_filter = ("channel", "status", "email_status", "created_at")
     search_fields = (
+        "reference_code",
         "contact_hint",
         "customer_name",
         "customer_phone",

@@ -752,6 +752,19 @@ class NotificationInfrastructureTests(APITestCase):
         self.assertIn("42", message)
         self.assertIn("5000.00", message)
 
+    def test_email_templates_sign_with_brand_name(self):
+        """Email templates close with the brand name."""
+        from apps.notifications.notification_templates import render_message
+
+        message = render_message(
+            "email",
+            "order_status_update",
+            order_id=42,
+            status="Shipped",
+            detail="On the way",
+        )
+        self.assertTrue(message.rstrip().endswith("Urban Elite Appliances"))
+
     def test_template_registry_rejects_unknown_key(self):
         """An unregistered template key raises ValueError."""
         from apps.notifications.notification_templates import render_message

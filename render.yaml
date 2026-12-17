@@ -39,6 +39,24 @@ services:
         sync: false # must be on the verified Resend domain, e.g. REPLACE_ME_ORDER_FROM_EMAIL
       - key: ORDER_INTAKE_EMAIL
         sync: false # shop mailbox receiving customer orders (mirrors SiteConfig.order_intake_email)
+      - key: DEFAULT_FROM_EMAIL
+        sync: false # transactional from-address (password reset, notifications)
+      - key: RESET_LINK_BASE
+        sync: false # full staff-console reset confirm URL, e.g. https://staff.example.com/reset-password/confirm
+      - key: INTERNAL_API_TOKEN
+        sync: false # shared secret for trusted storefront server-side reads
+      - key: STOREFRONT_REVALIDATE_URL
+        sync: false # optional ISR webhook, e.g. https://shop.example.com/api/revalidate
+      - key: STOREFRONT_REVALIDATE_SECRET
+        sync: false # shared secret for the revalidation webhook
+      - key: SMS_PROVIDER
+        value: "africastalking"
+      - key: AT_USERNAME
+        sync: false # Africa's Talking username (use "sandbox" only for testing)
+      - key: AT_API_KEY
+        sync: false # Africa's Talking API key
+      - key: SMS_SENDER_ID
+        sync: false # alphanumeric sender id, e.g. URBANELITE
       - key: CLOUDINARY_CLOUD_NAME
         sync: false # Cloudinary console > Settings > API Keys; empty keeps local media storage
       - key: CLOUDINARY_API_KEY
@@ -74,6 +92,16 @@ services:
         sync: false # same value as the web service
       - key: ORDER_INTAKE_EMAIL
         sync: false # same fallback mailbox as the web service
+      - key: DEFAULT_FROM_EMAIL
+        sync: false # same sender as the web service
+      - key: SMS_PROVIDER
+        value: "africastalking"
+      - key: AT_USERNAME
+        sync: false # same credentials as the web service
+      - key: AT_API_KEY
+        sync: false
+      - key: SMS_SENDER_ID
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false # same values as the web service so tasks can read uploaded media
       - key: CLOUDINARY_API_KEY

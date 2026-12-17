@@ -12,6 +12,8 @@ abandoned carts) are present so the sending machinery is complete before the
 downstream app that triggers them arrives.
 """
 
+from config.brand import STORE_NAME
+
 _template_sms = {
     "order_confirmation": (
         "Order {order_id} confirmed! Total: KES {total}. "
@@ -26,7 +28,13 @@ _template_sms = {
 _template_email = {
     "order_confirmation": (
         "Your order {order_id} has been confirmed. Total: KES {total}. "
-        "We will notify you when it ships."
+        "We will notify you when it ships.\n\n-- \n" + STORE_NAME
+    ),
+    "order_status_update": (
+        "Your order {order_id} status is now {status}. {detail}\n\n-- \n" + STORE_NAME
+    ),
+    "delivery_update": (
+        "Your order {order_id} is {delivery_status}. {eta_info}\n\n-- \n" + STORE_NAME
     ),
     "transactional": "{body}",
     "test": "{body}",

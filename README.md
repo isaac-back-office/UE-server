@@ -91,6 +91,7 @@ need no external services.
 | `PASSWORD_RESET_TIMEOUT` | Password-reset link lifetime in seconds (default 3600) |
 | `WHATSAPP_BUSINESS_NUMBER` / `ORDER_INTAKE_EMAIL` | Assisted-sales hand-off contact points |
 | `CORS_ALLOWED_ORIGINS` / `CORS_ALLOW_CREDENTIALS` / `CSRF_TRUSTED_ORIGINS` | Browser origins allowed to call the API |
+| `CART_COOKIE_SAMESITE` / `CART_COOKIE_SECURE` | Cart cookie policy; set `None` + `True` when the storefront and API are on different sites |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USE_TLS` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` / `EMAIL_BACKEND` / `DEFAULT_FROM_EMAIL` | SMTP delivery + from-address |
 | `SMS_PROVIDER` / `AT_USERNAME` / `AT_API_KEY` / `SMS_SENDER_ID` | Africa's Talking SMS sending |
 | `NOTIFICATIONS_CALLBACK_IPS` / `NOTIFICATIONS_CALLBACK_SECRET` | SMS delivery-report callback trust |

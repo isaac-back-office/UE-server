@@ -90,7 +90,7 @@ def _cloudinary_packages_available():
 
 
 SECRET_KEY = config("SECRET_KEY", default="")
-DEBUG = config("DEBUG", default=True, cast=bool)
+DEBUG = config("DEBUG", default=False, cast=bool)
 # The schema and Swagger/ReDoc pages describe the whole API surface, so they
 # stay open only for local development and the test suite. Production callers
 # must be authenticated staff.
@@ -488,6 +488,8 @@ FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:3000")
 INTERNAL_API_TOKEN = config("INTERNAL_API_TOKEN", default="")
 STOREFRONT_REVALIDATE_URL = config("STOREFRONT_REVALIDATE_URL", default="")
 STOREFRONT_REVALIDATE_SECRET = config("STOREFRONT_REVALIDATE_SECRET", default="")
+CART_COOKIE_SAMESITE = config("CART_COOKIE_SAMESITE", default="Lax")
+CART_COOKIE_SECURE = config("CART_COOKIE_SECURE", default=not DEBUG, cast=bool)
 RESET_LINK_BASE = config(
     "RESET_LINK_BASE",
     default="http://localhost:5173/reset-password/confirm",

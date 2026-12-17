@@ -44,8 +44,8 @@ def _set_cart_cookie(response, request, cart):
         str(cart.anonymous_id),
         max_age=CART_COOKIE_MAX_AGE,
         httponly=True,
-        secure=request.is_secure() or not settings.DEBUG,
-        samesite="Lax",
+        secure=request.is_secure() or settings.CART_COOKIE_SECURE,
+        samesite=settings.CART_COOKIE_SAMESITE,
     )
     return response
 

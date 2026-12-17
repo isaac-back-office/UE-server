@@ -7,6 +7,7 @@ the staff queue (auth + role gating, allowed transitions, conversion link).
 from datetime import timedelta
 
 from django.core.cache import cache
+from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -43,6 +44,19 @@ def _login(client, email):
         url, {"email": email, "password": "StrongPass123!"}, format="json"
     )
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+
+
+class InquiryAdminTests(SimpleTestCase):
+    """Keeps the staff queue reachable by customer-facing reference."""
+
+    def test_reference_code_is_listed_and_searchable(self):
+        from django.contrib.admin.sites import AdminSite
+
+        from apps.inquiries.admin import InquiryAdmin
+
+        model_admin = InquiryAdmin(Inquiry, AdminSite())
+        self.assertIn("reference_code", model_admin.list_display)
+        self.assertIn("reference_code", model_admin.search_fields)
 
 
 class InquiryCreateTests(APITestCase):
@@ -470,6 +484,29 @@ class InquiryHandoffMessageTests(APITestCase):
         self.assertIn("Estimated total", message)
         self.assertTrue(message.endswith(f"Ref {created.reference}"))
 
+    def test_ampersands_are_not_double_escaped(self):
+        """Names with ``&`` reach the message as plain text, not ``&amp;``."""
+        response = self.client.post(
+            CREATE_URL,
+            {
+                "channel": "whatsapp",
+                "cart_snapshot": [
+                    {
+                        "sku": "HE-1",
+                        "name": "Hearth & Co 1.7L",
+                        "quantity": 1,
+                        "price": "5000.00",
+                    }
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        created = Inquiry.objects.get(pk=response.data["id"])
+        self.assertEqual(created.cart_snapshot[0]["name"], "Hearth & Co 1.7L")
+        self.assertIn("Hearth & Co 1.7L", response.data["message_text"])
+        self.assertNotIn("&amp;", response.data["message_text"])
+
     def test_message_marks_unknown_prices_estimate_free(self):
         """Lines without a numeric price omit the estimated total."""
         from apps.inquiries.services import build_handoff_message
@@ -524,6 +561,7 @@ class OrderIntakeEmailBodyTests(APITestCase):
         self.assertIn("Delivery location: Kileleshwa", body)
         self.assertIn("Order notes: Call on arrival", body)
         self.assertNotIn("Customer contact:", body)
+        self.assertTrue(body.rstrip().endswith("Urban Elite Appliances"))
 
     def test_body_keeps_the_legacy_hint_when_structured_fields_are_blank(self):
         """Older inquiries still show their single contact hint."""

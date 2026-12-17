@@ -20,6 +20,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.accounts.models import User
+from config.brand import STORE_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -192,10 +193,13 @@ def send_password_reset_email(email, request):
     domain = get_current_site(request).domain
     reset_url = build_password_reset_url(reset_link_base, uid, token)
 
-    subject = render_to_string(
-        "accounts/password_reset_subject.txt", {"user": user}
-    ).strip()
-    context = {"user": user, "reset_url": reset_url, "domain": domain}
+    context = {
+        "user": user,
+        "reset_url": reset_url,
+        "domain": domain,
+        "store_name": STORE_NAME,
+    }
+    subject = render_to_string("accounts/password_reset_subject.txt", context).strip()
     text_message = render_to_string("accounts/password_reset_email.txt", context)
     html_message = render_to_string("accounts/password_reset_email.html", context)
     return send_mail(
