@@ -129,6 +129,7 @@ class OrderListSerializer(serializers.ModelSerializer):
             "discount_total",
             "grand_total",
             "placed_at",
+            "delivered_at",
             "item_count",
         ]
         read_only_fields = fields
@@ -181,6 +182,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "refund_note",
             "refund_amount",
             "placed_at",
+            "delivered_at",
             "updated_at",
             "items",
             "status_history",

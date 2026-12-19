@@ -422,12 +422,17 @@ class BlogFeedPageTests(APITestCase):
         self.assertIn('<?xml-stylesheet type="text/xsl" href="feed.xsl"?>', body)
         self.assertIn("styled-post", body)
 
-    def test_stylesheet_serves_blogs_page(self):
-        """The stylesheet endpoint returns the Blogs listing transform."""
+    def test_stylesheet_serves_branded_blog_page(self):
+        """The stylesheet endpoint returns the Urban Elite listing transform."""
         url = reverse("api:content:blog-feed-stylesheet")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("text/xsl", response["Content-Type"])
         body = response.content.decode()
+        self.assertIn("Buying guides &amp; tips | Urban Elite Appliances", body)
+        self.assertIn("Urban Elite Journal", body)
+        self.assertIn("--color-accent: #541006", body)
+        self.assertIn("Playfair Display", body)
+        self.assertNotIn("#EC4899", body)
         self.assertIn("<h1>Buying guides &amp; tips</h1>", body)
         self.assertIn('<p class="lede">', body)

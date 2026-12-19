@@ -1,4 +1,4 @@
-# Backend image for the e-commerce platform.
+# Backend image for Urban Elite Appliances.
 # Build once, reuse for the web, worker, and beat services.
 FROM python:3.14-slim
 

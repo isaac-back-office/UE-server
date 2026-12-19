@@ -15,7 +15,7 @@ from rest_framework.test import APITestCase
 
 from apps.accounts.models import User
 from apps.catalog.models import Brand, Category, Product
-from apps.inquiries.models import Inquiry
+from apps.inquiries.models import Inquiry, normalize_short_reference
 
 CREATE_URL = reverse("api:inquiries:inquiry-create")
 QUEUE_URL = reverse("api:inquiries:inquiry-queue")
@@ -422,6 +422,11 @@ class InquiryReferenceTests(APITestCase):
     def test_reference_format_uses_unambiguous_alphabet(self):
         """Generated short codes exclude 0, O, 1, I, L and stay unique."""
         from apps.inquiries.models import REFERENCE_ALPHABET
+
+        self.assertEqual(REFERENCE_ALPHABET, "23456789ABCDEFGHJKMNPQRSTUVWXYZ")
+        self.assertIsNone(normalize_short_reference("UE-4K8L"))
+        self.assertIsNone(normalize_short_reference("UE-4K8I"))
+        self.assertEqual(normalize_short_reference("ue 4k8p"), "UE-4K8P")
 
         codes = set()
         for _ in range(25):

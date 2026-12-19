@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from django.core.cache import cache
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -212,6 +213,7 @@ class ReturnIdorAuditTests(APITestCase):
         self.order = Order.objects.create(
             phone="+254712345678",
             status="delivered",
+            delivered_at=timezone.now(),
             subtotal=Decimal("5000.00"),
             grand_total=Decimal("5000.00"),
         )
@@ -258,6 +260,7 @@ class ReturnIdorAuditTests(APITestCase):
         fresh_order = Order.objects.create(
             phone="+254700000001",
             status="delivered",
+            delivered_at=timezone.now(),
             subtotal=Decimal("5000.00"),
             grand_total=Decimal("5000.00"),
         )

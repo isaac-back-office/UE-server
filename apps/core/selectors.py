@@ -80,7 +80,6 @@ def get_site_config():
             "shipping_transit_days_max": obj.shipping_transit_days_max,
             "shipping_destination_country": obj.shipping_destination_country,
             "shipping_policy_summary": obj.shipping_policy_summary,
-            "cooling_off_period_days": obj.cooling_off_period_days,
             "standard_vat_rate": obj.standard_vat_rate,
         }
     )

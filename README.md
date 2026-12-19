@@ -102,14 +102,16 @@ need no external services.
 | `TEST_USE_POSTGRES` | Run tests against Postgres for row-locking/concurrency coverage |
 
 Seeded brand/policy placeholders (see `.env.example`, replace before seeding
-public policy pages): `STORE_LEGAL_NAME`, `STORE_DOMAIN`, `STAFF_DOMAIN`,
-`SHOP_ADDRESS`, `GOOGLE_MAPS_URL`, `GOOGLE_MAPS_EMBED_URL`, `CONTACT_EMAIL`,
+public policy pages): `STORE_DOMAIN`, `SHOP_ADDRESS`, `CONTACT_EMAIL`,
 `PRIVACY_EMAIL`, `COURIER_NAME`, `SUPPORT_PHONE`, `WHATSAPP_BUSINESS_NUMBER`,
 `ORDER_INTAKE_EMAIL`, `FACEBOOK_URL`, `INSTAGRAM_URL`, `TIKTOK_URL`, `KRA_PIN`,
 `BUSINESS_REGISTRATION_NUMBER`, and optional delivery fees/windows
 (`SHIPPING_NAIROBI_MODE`, `SHIPPING_NAIROBI_RATE`,
 `SHIPPING_REST_OF_KENYA_MODE`, `SHIPPING_REST_OF_KENYA_RATE`,
 `SHIPPING_HANDLING_DAYS_MIN/MAX`, `SHIPPING_TRANSIT_DAYS_MIN/MAX`).
+Public site/contact facts are stored in `SiteConfig` and edited in the staff
+console; `STORE_DOMAIN` and the other variables above are bootstrap defaults
+for seeding, not separate runtime sources.
 
 ## Deploying (Render + Neon)
 
@@ -169,17 +171,15 @@ launch; the sample catalogue is for local development only.
 
 ### Keeping return policy copy and enforcement in sync
 
-The canonical returns page body still contains fixed 7-day/Nairobi wording,
-while the new return policy fields in `SiteConfig` can advertise a different
-window, fee, or destination. When staff change those fields, also update the
-returns page text in the content console. `seed_policy_pages --update`
-refreshes the seeded bodies but overwrites staff edits, so only run it after
-reviewing the resulting content.
+`SiteConfig.return_policy_days` is the single return window. The returns
+service enforces it from `Order.delivered_at`, which `transition_order` stamps
+when an order becomes `delivered`; the API error, storefront policy copy, and
+return policy JSON-LD all use the same field and delivery clock.
 
-The returns request service still enforces
-`SiteConfig.cooling_off_period_days`, not `return_policy_days`. Keep the two
-equal until the return settings are unified; otherwise the storefront can
-advertise a return window the API rejects.
+The seeded returns page body still contains fixed 7-day wording. When staff
+change `return_policy_days`, also update the returns page text in the content
+console. `seed_policy_pages --update` refreshes the seeded bodies but
+overwrites staff edits, so only run it after reviewing the resulting content.
 
 Load-test data can be removed from a development database without touching
 real rows:
@@ -207,7 +207,7 @@ console output outside tests.
 
 ## API collection (Postman)
 
-- `postman/ecommerce-platform.postman_collection.json`
+- `postman/urban-elite.postman_collection.json`
 
 Import this single file. Its collection-level variables (baseUrl, tokens, test
 phones) provide the API environment, so no separate environment file is needed.

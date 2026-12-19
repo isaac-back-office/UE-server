@@ -63,7 +63,6 @@ class SiteConfigSerializer(serializers.ModelSerializer):
             "shipping_transit_days_max",
             "shipping_destination_country",
             "shipping_policy_summary",
-            "cooling_off_period_days",
             "standard_vat_rate",
         ]
         read_only_fields = fields
@@ -200,7 +199,7 @@ class SiteConfigUpdateSerializer(serializers.ModelSerializer):
             dict: the validated fields.
 
         Raises:
-            serializers.ValidationError: when a finite window has no days, a
+            serializers.ValidationError: when the return window has no days, a
                 flat rate has no amount, a paid return fee has no amount, or a
                 day range is inverted.
         """
@@ -212,12 +211,11 @@ class SiteConfigUpdateSerializer(serializers.ModelSerializer):
                 return attrs[field]
             return getattr(current, field, None) if current is not None else None
 
-        if effective("return_policy_category") == "finite_window":
-            days = effective("return_policy_days")
-            if days is None or days < 1:
-                errors["return_policy_days"] = (
-                    "Enter the number of days for a finite return window."
-                )
+        days = effective("return_policy_days")
+        if days is None or days < 1:
+            errors["return_policy_days"] = (
+                "Enter the number of days allowed for returns after delivery."
+            )
 
         if effective("return_policy_fees") == "return_shipping_fees":
             amount = effective("return_policy_fee_amount")
@@ -312,6 +310,5 @@ class LegalInformationSerializer(serializers.ModelSerializer):
             "shipping_transit_days_max",
             "shipping_destination_country",
             "shipping_policy_summary",
-            "cooling_off_period_days",
         ]
         read_only_fields = fields

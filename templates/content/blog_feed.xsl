@@ -7,17 +7,20 @@
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="color-scheme" content="light"/>
-        <title>Buying guides &amp; tips | Blogs</title>
+        <title>Buying guides &amp; tips | Urban Elite Appliances</title>
         <style>
           :root {
-            --color-background: #FAFAFA;
-            --color-foreground: #09090B;
+            --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --color-background: #FDFBF7;
+            --color-foreground: #2A0802;
             --color-card: #FFFFFF;
-            --color-muted: #E8ECF0;
-            --color-muted-foreground: #475569;
-            --color-border: #E4E4E7;
-            --color-accent: #EC4899;
-            --color-on-accent: #000000;
+            --color-muted: #F5EBE1;
+            --color-muted-foreground: #5A4540;
+            --color-border: #F0DCB8;
+            --color-accent: #541006;
+            --color-on-accent: #F2E8DC;
+            --color-gold: #E7C69A;
             --space-1: 8px;
             --space-2: 16px;
             --space-3: 24px;
@@ -30,7 +33,7 @@
             margin: 0;
             background: var(--color-background);
             color: var(--color-foreground);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-family: var(--font-sans);
             font-size: 16px;
             line-height: 1.6;
           }
@@ -38,20 +41,21 @@
             position: absolute;
             left: var(--space-2);
             top: -48px;
-            background: var(--color-foreground);
-            color: var(--color-background);
+            background: var(--color-accent);
+            color: var(--color-on-accent);
             padding: var(--space-1) var(--space-2);
             border-radius: 8px;
             transition: top 150ms ease;
           }
           .skip-link:focus { top: var(--space-1); }
           :focus-visible {
-            outline: 3px solid var(--color-foreground);
+            outline: 3px solid var(--color-accent);
             outline-offset: 2px;
           }
           header.hero {
             border-bottom: 1px solid var(--color-border);
-            background: var(--color-card);
+            background: var(--color-accent);
+            color: var(--color-on-accent);
           }
           .wrap {
             max-width: 1120px;
@@ -60,8 +64,8 @@
           }
           .eyebrow {
             display: inline-block;
-            background: var(--color-accent);
-            color: var(--color-on-accent);
+            background: var(--color-gold);
+            color: var(--color-foreground);
             font-size: 13px;
             font-weight: 700;
             letter-spacing: 0.06em;
@@ -70,7 +74,7 @@
             border-radius: 999px;
           }
           h1 {
-            font-family: Georgia, "Times New Roman", serif;
+            font-family: var(--font-display);
             font-size: 40px;
             line-height: 1.15;
             letter-spacing: -0.01em;
@@ -78,13 +82,13 @@
             text-wrap: balance;
           }
           .lede {
-            color: var(--color-muted-foreground);
+            color: var(--color-on-accent);
             font-size: 18px;
             max-width: 62ch;
             margin: 0 0 var(--space-2) 0;
           }
           .count {
-            color: var(--color-muted-foreground);
+            color: var(--color-gold);
             font-size: 14px;
             margin: 0;
           }
@@ -105,7 +109,7 @@
             gap: var(--space-1);
           }
           article.card h2 {
-            font-family: Georgia, "Times New Roman", serif;
+            font-family: var(--font-display);
             font-size: 22px;
             line-height: 1.3;
             margin: 0;
@@ -143,7 +147,7 @@
             min-height: 44px;
             line-height: 44px;
             font-weight: 600;
-            color: inherit;
+            color: var(--color-accent);
           }
           .empty {
             background: var(--color-card);
@@ -159,7 +163,7 @@
             color: var(--color-muted-foreground);
             font-size: 14px;
           }
-          footer.site a { color: inherit; }
+          footer.site a { color: var(--color-accent); }
           @media (min-width: 768px) {
             .wrap { padding-left: var(--space-3); padding-right: var(--space-3); }
             h1 { font-size: 56px; }
@@ -177,7 +181,7 @@
         <a class="skip-link" href="#articles">Skip to articles</a>
         <header class="hero">
           <div class="wrap">
-            <span class="eyebrow">Blogs</span>
+            <span class="eyebrow">Urban Elite Journal</span>
             <h1>Buying guides &amp; tips</h1>
             <p class="lede"><xsl:value-of select="/rss/channel/description"/></p>
             <p class="count"><xsl:value-of select="count(/rss/channel/item)"/> posts</p>
@@ -209,7 +213,7 @@
         </main>
         <footer class="site">
           <div class="wrap">
-            <p>Blogs is generated from the store feed. Browse every article at <a href="{/rss/channel/link}"><xsl:value-of select="/rss/channel/link"/></a>.</p>
+            <p>Urban Elite Appliances buying guides are generated from the store feed. Browse every article at <a href="{/rss/channel/link}"><xsl:value-of select="/rss/channel/link"/></a>.</p>
           </div>
         </footer>
       </body>

@@ -123,7 +123,7 @@ POLICY_PAGES = [
 <h2>3. Your choice, and how to change it</h2>
 <p>Grant or refuse marketing storage when we ask for your consent. Change your mind at any time by clearing this site's cookies and storage in your browser settings: that withdraws consent and stops further tracking immediately (data already sent to Meta stays subject to Meta's policy). The shop keeps working either way, but your cart may not persist without its cookie.</p>
 <h2>4. Changes to this policy</h2>
-<p>We re-check this table after every change to our tracking and update the version number and date above. The current version is 1.1, effective 13 October 2026.</p>""",
+<p>We re-check this table after every change to our tracking and update the version number and date above. The current version is 1.3, effective 12 December 2026.</p>""",
     },
     {
         "slug": "terms",

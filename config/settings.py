@@ -1,4 +1,4 @@
-"""Django settings for the e-commerce platform.
+"""Django settings for the Urban Elite Appliances backend.
 
 Configuration is loaded from environment variables with a ``.env`` file via
 python-decouple (see ``.env.example``). ``DEBUG`` distinguishes development from

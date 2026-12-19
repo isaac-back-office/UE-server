@@ -1,4 +1,4 @@
-# Local dev / orchestration for the e-commerce platform.
+# Local dev / orchestration for the Urban Elite Appliances backend.
 #
 # Services:
 #   db        -  PostgreSQL 16 (the platform's production database engine)
@@ -15,24 +15,24 @@
 services:
   db:
     image: postgres:16
-    container_name: ecommerce_db
+    container_name: urban_elite_db
     environment:
-      POSTGRES_USER: ecommerce
-      POSTGRES_PASSWORD: ecommerce
-      POSTGRES_DB: ecommerce
+      POSTGRES_USER: urban_elite
+      POSTGRES_PASSWORD: urban_elite
+      POSTGRES_DB: urban_elite
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce"]
+      test: ["CMD-SHELL", "pg_isready -U urban_elite -d urban_elite"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: ecommerce_redis
+    container_name: urban_elite_redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -43,7 +43,7 @@ services:
 
   web:
     build: .
-    container_name: ecommerce_web
+    container_name: urban_elite_web
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/code
@@ -51,9 +51,9 @@ services:
       - "8000:8000"
     environment:
       DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ecommerce
-      DB_USER: ecommerce
-      DB_PASSWORD: ecommerce
+      DB_NAME: urban_elite
+      DB_USER: urban_elite
+      DB_PASSWORD: urban_elite
       DB_HOST: db
       DB_PORT: 5432
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -68,15 +68,15 @@ services:
 
   worker:
     build: .
-    container_name: ecommerce_worker
+    container_name: urban_elite_worker
     command: celery -A config worker --loglevel=info
     volumes:
       - .:/code
     environment:
       DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ecommerce
-      DB_USER: ecommerce
-      DB_PASSWORD: ecommerce
+      DB_NAME: urban_elite
+      DB_USER: urban_elite
+      DB_PASSWORD: urban_elite
       DB_HOST: db
       DB_PORT: 5432
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -91,15 +91,15 @@ services:
 
   beat:
     build: .
-    container_name: ecommerce_beat
+    container_name: urban_elite_beat
     command: celery -A config beat --loglevel=info
     volumes:
       - .:/code
     environment:
       DB_ENGINE: django.db.backends.postgresql
-      DB_NAME: ecommerce
-      DB_USER: ecommerce
-      DB_PASSWORD: ecommerce
+      DB_NAME: urban_elite
+      DB_USER: urban_elite
+      DB_PASSWORD: urban_elite
       DB_HOST: db
       DB_PORT: 5432
       CELERY_BROKER_URL: redis://redis:6379/0

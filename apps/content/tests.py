@@ -8,6 +8,7 @@ published/active visibility gates, and banner scheduling by start/end window.
 """
 
 import datetime
+import re
 from io import BytesIO
 from unittest import mock
 
@@ -204,6 +205,30 @@ class SeedPolicyPagesCommandTests(APITestCase):
         )
         self.assertIn(COOKIE_VISITOR_NAME, cookie_policy["body"])
         self.assertIn("30 days", cookie_policy["body"])
+
+    def test_policy_version_and_date_match_closing_statement(self):
+        """A policy cannot publish one version at the top and another below."""
+        for entry in POLICY_PAGES:
+            body = entry["body"]
+            heading = re.search(r"Effective date: ([^<]+) \(version ([0-9.]+)\)", body)
+            closing = re.search(
+                r"The current version is ([0-9.]+), effective ([^.]+)\.", body
+            )
+            if heading and closing:
+                self.assertEqual(heading.group(2), closing.group(1), entry["slug"])
+                self.assertEqual(
+                    heading.group(1).strip(), closing.group(2).strip(), entry["slug"]
+                )
+        cookie_policy = next(
+            entry for entry in POLICY_PAGES if entry["slug"] == "cookie-policy"
+        )
+        self.assertIn("The current version is 1.3", cookie_policy["body"])
+
+    def test_terms_describe_supported_payment_methods_only(self):
+        """Payment copy matches M-Pesa, bank transfer, and cash on delivery."""
+        terms = next(entry for entry in POLICY_PAGES if entry["slug"] == "terms")
+        self.assertIn("M-Pesa, bank transfer, and cash on delivery", terms["body"])
+        self.assertNotIn("card payments", terms["body"].lower())
 
     def test_seed_creates_all_published_pages(self):
         """A fresh database gains every canonical page."""

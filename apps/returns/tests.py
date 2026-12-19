@@ -20,6 +20,7 @@ from rest_framework.test import APITestCase
 
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product
+from apps.core.models import SiteConfig
 from apps.orders.models import Order, OrderStatusHistory
 from apps.orders.services import create_staff_order, transition_order
 from apps.returns.models import ReturnRequest, ReturnRequestStatusHistory
@@ -215,11 +216,37 @@ class ReturnRequestCreationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_outside_cooling_off_window_rejected(self):
-        """A return past the configured cooling-off window is rejected."""
+        """A return past the configured window from delivery is rejected."""
         old_order = Order.objects.get(pk=self.order.pk)
         Order.objects.filter(pk=old_order.pk).update(
-            placed_at=timezone.now() - timedelta(days=30)
+            delivered_at=timezone.now() - timedelta(days=30)
         )
+        response = self._create()
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_return_deadline_runs_from_delivery(self):
+        """A recently delivered order can be returned even if placed long before."""
+        Order.objects.filter(pk=self.order.pk).update(
+            placed_at=timezone.now() - timedelta(days=30),
+            delivered_at=timezone.now() - timedelta(days=2),
+        )
+        response = self._create()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_return_deadline_uses_configured_return_policy_days(self):
+        """Staff-configured return_policy_days drives the delivered return window."""
+        config = SiteConfig.load()
+        config.return_policy_days = 14
+        config.save()
+        Order.objects.filter(pk=self.order.pk).update(
+            delivered_at=timezone.now() - timedelta(days=10)
+        )
+        response = self._create()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_missing_delivery_timestamp_rejected(self):
+        """A delivered order without a delivery timestamp cannot be returned."""
+        Order.objects.filter(pk=self.order.pk).update(delivered_at=None)
         response = self._create()
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 

@@ -1,4 +1,4 @@
-"""Celery application for the e-commerce platform.
+"""Celery application for the Urban Elite Appliances backend.
 
 Task workers and the Beat scheduler run as Docker Compose services (see
 docker-compose.yml). Celery task modules live in each app (apps/<name>/tasks.py)
@@ -14,6 +14,6 @@ from celery import Celery
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
-app = Celery("ecommerce")
+app = Celery("urban_elite")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()

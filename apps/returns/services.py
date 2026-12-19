@@ -196,8 +196,8 @@ def create_return_request(
 ):
     """Open a post-delivery return request for an order line.
 
-    Only a delivered order may be returned, and only within the cooling-off
-    window configured on the site (measured in days from placement). A line is
+    Only a delivered order may be returned, and only within the return window
+    configured on the site (measured in days from delivery). A line is
     eligible when its product is still flagged returnable; a product deleted
     since the order is accepted because the flag can no longer be consulted.
     One request per line ever  -  open or already resolved  -  is enforced, so a
@@ -224,12 +224,13 @@ def create_return_request(
     if order.status != "delivered":
         raise ValidationError("Only a delivered order can be returned.")
 
-    cooling_days = SiteConfig.load().cooling_off_period_days
-    return_deadline = order.placed_at + timedelta(days=cooling_days)
+    if order.delivered_at is None:
+        raise ValidationError("This order has no recorded delivery date.")
+    return_days = SiteConfig.load().return_policy_days
+    return_deadline = order.delivered_at + timedelta(days=return_days)
     if timezone.now() > return_deadline:
         raise ValidationError(
-            "Return requests must be opened within "
-            f"{cooling_days} days of the order being placed."
+            f"Return requests must be opened within {return_days} days of delivery."
         )
 
     order_item = _returnable_line(order, order_item_id)

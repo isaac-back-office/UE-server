@@ -10,18 +10,12 @@ from decouple import config
 STORE_NAME = "Urban Elite Appliances"
 STORE_SHORT_NAME = "Urban Elite"
 STORE_TAGLINE = "Quality appliances for modern living."
-STORE_LEGAL_NAME = config("STORE_LEGAL_NAME", default="REPLACE_ME_LEGAL_ENTITY")
 STORE_DOMAIN = config("STORE_DOMAIN", default="REPLACE_ME_DOMAIN")
-STAFF_DOMAIN = config("STAFF_DOMAIN", default="REPLACE_ME_STAFF_DOMAIN")
 
 API_TITLE = f"{STORE_NAME} Store API"
 API_DESCRIPTION = f"{STORE_NAME} backend: Kenyan home-appliance e-commerce platform"
 
 SHOP_ADDRESS = config("SHOP_ADDRESS", default="REPLACE_ME_SHOP_ADDRESS")
-GOOGLE_MAPS_URL = config("GOOGLE_MAPS_URL", default="REPLACE_ME_GOOGLE_MAPS_URL")
-GOOGLE_MAPS_EMBED_URL = config(
-    "GOOGLE_MAPS_EMBED_URL", default="REPLACE_ME_GOOGLE_MAPS_EMBED_URL"
-)
 CONTACT_EMAIL = config("CONTACT_EMAIL", default="REPLACE_ME_CONTACT_EMAIL")
 PRIVACY_EMAIL = config("PRIVACY_EMAIL", default="REPLACE_ME_PRIVACY_EMAIL")
 ORDER_INTAKE_EMAIL = config(

@@ -140,7 +140,7 @@ def transition_order(order, to_status, *, changed_by=None, note=""):
         )
 
     with transaction.atomic():
-        OrderStatusHistory.objects.create(
+        history = OrderStatusHistory.objects.create(
             order=order,
             from_status=order.status,
             to_status=to_status,
@@ -148,7 +148,11 @@ def transition_order(order, to_status, *, changed_by=None, note=""):
             note=_sanitize_plain(note),
         )
         order.status = to_status
-        order.save(update_fields=["status", "updated_at"])
+        update_fields = ["status", "updated_at"]
+        if to_status == "delivered":
+            order.delivered_at = history.changed_at
+            update_fields.append("delivered_at")
+        order.save(update_fields=update_fields)
     return order
 
 

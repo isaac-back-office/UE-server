@@ -83,10 +83,11 @@ class SiteConfigEndpointTests(APITestCase):
             "business_registration_number",
             "physical_address",
             "return_policy_text",
-            "cooling_off_period_days",
+            "return_policy_days",
             "support_phone",
         ):
             self.assertIn(key, response.data)
+        self.assertNotIn("cooling_off_period_days", response.data)
         for secret in ("theme", "settings"):
             self.assertNotIn(secret, response.data)
 
@@ -248,13 +249,14 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         config = SiteConfig.objects.get()
         self.assertEqual(config.inquiry_response_promise, "We reply within 30 minutes.")
 
-    def test_site_config_exposes_empty_policy_defaults(self):
-        """Policy fields exist and stay blank until staff configure them."""
+    def test_site_config_exposes_policy_defaults(self):
+        """Policy fields exist with a safe default return window."""
         response = self.client.get(SITE_CONFIG_URL)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["return_policy_category"], "")
         self.assertEqual(response.data["return_policy_country"], "")
-        self.assertIsNone(response.data["return_policy_days"])
+        self.assertEqual(response.data["return_policy_days"], 7)
+        self.assertNotIn("cooling_off_period_days", response.data)
         self.assertEqual(response.data["shipping_nairobi_mode"], "")
         self.assertIsNone(response.data["shipping_nairobi_rate"])
         self.assertEqual(response.data["shipping_policy_summary"], "")
@@ -296,12 +298,12 @@ class SiteConfigUpdateEndpointTests(APITestCase):
         self.assertEqual(read_back.data["shipping_rest_of_kenya_rate"], "450.00")
         self.assertEqual(read_back.data["shipping_nairobi_mode"], "free")
 
-    def test_update_rejects_a_finite_window_without_days(self):
-        """A finite return window is incomplete without a positive day count."""
+    def test_update_rejects_a_zero_day_return_window(self):
+        """The return window must allow at least one day."""
         self.client.force_authenticate(user=self.staff)
         response = self.client.patch(
             SITE_CONFIG_URL,
-            {"return_policy_category": "finite_window"},
+            {"return_policy_days": 0},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

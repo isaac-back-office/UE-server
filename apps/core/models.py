@@ -144,9 +144,8 @@ class SiteConfig(models.Model):
         help_text="Return window type. Leave blank to omit return policy markup.",
     )
     return_policy_days = models.PositiveIntegerField(
-        null=True,
-        blank=True,
-        help_text="Days allowed for a finite return window.",
+        default=7,
+        help_text="Days allowed for returns after delivery.",
     )
     return_policy_method = models.CharField(
         max_length=20,
@@ -246,7 +245,6 @@ class SiteConfig(models.Model):
         default="",
         help_text="Plain-language delivery policy summary shown on the delivery page.",
     )
-    cooling_off_period_days = models.PositiveIntegerField(default=7)
     standard_vat_rate = models.DecimalField(
         max_digits=5, decimal_places=2, default=16.00
     )

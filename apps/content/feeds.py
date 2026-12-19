@@ -87,9 +87,9 @@ class BlogFeed(Feed):
     """RSS feed of the latest published blog posts.
 
     The response carries an ``xml-stylesheet`` processing instruction so a
-    browser opening the feed URL renders a readable "Blogs" page instead of
-    a raw XML tree. Feed readers ignore the instruction and parse the RSS
-    items unchanged.
+    browser opening the feed URL renders a readable Urban Elite blog page
+    instead of a raw XML tree. Feed readers ignore the instruction and parse
+    the RSS items unchanged.
     """
 
     title = "Blogs"
@@ -182,10 +182,10 @@ class BlogFeed(Feed):
 class BlogFeedStylesheetView(TemplateView):
     """Serve the XSLT stylesheet behind the styled feed page.
 
-    The transform turns the RSS document into a responsive, high-contrast
-    "Blogs" listing (header, article cards, footer) for browsers that open
-    the feed URL directly. It makes no network requests of its own so the
-    page stays light on slow connections.
+    The transform turns the RSS document into a responsive, branded blog
+    listing (header, article cards, footer) for browsers that open the feed
+    URL directly. It makes no network requests of its own so the page stays
+    light on slow connections.
     """
 
     template_name = "content/blog_feed.xsl"
